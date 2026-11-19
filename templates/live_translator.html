@@ -1,0 +1,210 @@
+
+{% extends "base.html" %}
+
+{% block title %}Live Sign Translator | SignBridge AI{% endblock %}
+
+{% block head %}
+<script defer src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/sentence.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/speech.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+
+<div class="eyebrow">REAL-TIME AI RECOGNITION</div>
+
+<h1>🤟 Live Sign Translator</h1>
+
+<p class="subtitle">
+    Recognize Indian Sign Language using ANN and LSTM.
+</p>
+
+<!-- CAMERA AND PREDICTIONS -->
+
+<div class="translator-grid">
+
+    <section class="camera-panel">
+
+        <div class="panel-heading">
+            <h2>Live Camera</h2>
+            <span class="live-dot">● CAMERA</span>
+        </div>
+
+        <video id="camera" autoplay playsinline muted></video>
+
+        <canvas id="capture" hidden></canvas>
+
+        <div class="camera-actions">
+
+            <button id="start-camera" class="primary-btn">
+                Start Camera
+            </button>
+
+            <button id="stop-camera" class="secondary-btn" disabled>
+                Stop Camera
+            </button>
+
+        </div>
+
+        <p id="camera-status" class="status">
+            Camera is stopped. Press Start Camera.
+        </p>
+
+    </section>
+
+    <!-- ANN AND DYNAMIC LSTM -->
+
+    <section class="prediction-panel">
+
+        <div class="eyebrow">ANN - STATIC RECOGNITION</div>
+
+        <h2>Alphabet Prediction</h2>
+
+        <div id="prediction" class="prediction">—</div>
+
+        <p id="confidence" class="confidence">
+            ANN Confidence: 0%
+        </p>
+
+        <hr>
+
+        <div class="eyebrow">LSTM - DYNAMIC RECOGNITION</div>
+
+        <h2>Dynamic Sign Prediction</h2>
+
+        <div id="dynamic-prediction" class="prediction">
+            Waiting...
+        </div>
+
+        <p id="dynamic-confidence" class="confidence">
+            LSTM Confidence: 0%
+        </p>
+
+        <p id="sequence-progress" class="confidence">
+            Sequence: 0/30 frames
+        </p>
+
+        <div class="hint">
+            Recognizes experimental dynamic signs J and Z.
+        </div>
+
+    </section>
+
+</div>
+
+<!-- PHRASE RECOGNITION -->
+
+<section class="prediction-panel phrase-panel">
+
+    <div class="eyebrow">LSTM - PHRASE RECOGNITION</div>
+
+    <h2>AI Phrase Recognition</h2>
+
+    <p class="subtitle">
+        Recognize complete Indian Sign Language phrases using
+        pose and hand landmarks.
+    </p>
+
+    <div id="phrase-prediction" class="prediction">
+        Waiting for sign...
+    </div>
+
+    <p id="phrase-confidence" class="confidence">
+        Phrase Confidence: 0%
+    </p>
+
+    <p id="phrase-progress" class="confidence">
+        Phrase Sequence: 0/30 frames
+    </p>
+
+    <div class="hint">
+        Recognizes HELLO, GOOD MORNING, GOOD AFTERNOON,
+        GOOD EVENING, HOW ARE YOU, WHAT IS YOUR NAME,
+        THANK YOU and PEACE.
+    </div>
+
+</section>
+
+<!-- SENTENCE BUILDER -->
+
+<section class="prediction-panel sentence-builder">
+
+    <div class="eyebrow">AI TEXT GENERATION</div>
+
+    <h2>Sentence Builder</h2>
+
+    <p class="subtitle">
+        Build sentences using recognized sign language gestures.
+    </p>
+
+    <div id="sentence-output" class="sentence-output">
+        Your sentence will appear here...
+    </div>
+
+    <div class="camera-actions">
+
+        <button id="add-sign" class="primary-btn">
+            Add Recognized Sign
+        </button>
+
+        <button id="auto-build" class="primary-btn">
+            Start Auto Build
+        </button>
+
+        <button id="add-space" class="secondary-btn">
+            Add Space
+        </button>
+
+        <button id="delete-letter" class="secondary-btn">
+            Backspace
+        </button>
+
+        <button id="clear-sentence" class="secondary-btn">
+            Clear
+        </button>
+
+        <button id="speak-sentence" class="primary-btn">
+            Speak Sentence
+        </button>
+
+    </div>
+
+    <p id="sentence-status" class="status">
+        Start recognizing signs to build your sentence.
+    </p>
+
+</section>
+
+<!-- SPEECH TO TEXT -->
+
+<section class="prediction-panel">
+
+    <div class="eyebrow">AI SPEECH RECOGNITION</div>
+
+    <h2>Speech-to-Text</h2>
+
+    <p class="subtitle">
+        Speak through your microphone and convert your voice into text.
+    </p>
+
+    <button id="start-speaking" class="primary-btn">
+        🎤 Start Speaking
+    </button>
+
+    <h3>Recognized Speech</h3>
+
+    <div id="speech-output" class="sentence-output">
+        Your spoken words will appear here...
+    </div>
+
+    <p id="speech-status" class="status">
+        Ready to listen.
+    </p>
+
+    <button id="add-speech-to-sentence" class="secondary-btn">
+        Add Speech to Sentence
+    </button>
+
+</section>
+
+{% endblock %}
