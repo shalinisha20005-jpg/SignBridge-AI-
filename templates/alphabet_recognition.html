@@ -1,0 +1,841 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Alphabet Recognition | SignBridge AI</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #080a18;
+            color: #f1f2ff;
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 245px;
+            background: #101126;
+            border-right: 1px solid #292747;
+            padding: 25px 16px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px;
+            margin-bottom: 35px;
+        }
+
+        .brand-icon {
+            font-size: 35px;
+        }
+
+        .brand-name {
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .brand-name span {
+            color: #a78bfa;
+        }
+
+        .brand-subtitle {
+            font-size: 9px;
+            color: #9292b4;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+
+        .menu-title {
+            color: #777794;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin: 20px 8px 12px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 5px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #c6c6db;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .nav-link:hover {
+            background: #22203e;
+            color: white;
+        }
+
+        .nav-link.active {
+            background: #282044;
+            border: 1px solid #7042ba;
+            color: #d5c2ff;
+        }
+
+        .nav-icon {
+            font-size: 18px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 16px;
+            border: 1px solid #40306a;
+            border-radius: 12px;
+            background: #19152d;
+        }
+
+        .sidebar-footer h4 {
+            color: #c4a6ff;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .sidebar-footer p {
+            color: #a1a1bb;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* MAIN */
+
+        .main-content {
+            margin-left: 245px;
+            width: calc(100% - 245px);
+            padding: 35px;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-header h1 {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .page-header p {
+            color: #a0a0bc;
+            font-size: 15px;
+        }
+
+        .recognition-card {
+            background: #151932;
+            border: 1px solid #292f55;
+            border-radius: 18px;
+            padding: 25px;
+            max-width: 1100px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-header h2 {
+            font-size: 20px;
+        }
+
+        .camera-status {
+            font-size: 12px;
+            color: #a0a0bb;
+        }
+
+        .camera-status.active {
+            color: #70e4a1;
+        }
+
+        .camera-container {
+            background: #050610;
+            border: 1px solid #343653;
+            border-radius: 14px;
+            overflow: hidden;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            position: relative;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            display: none;
+        }
+
+        .camera-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #73738f;
+            gap: 12px;
+        }
+
+        .camera-placeholder span {
+            font-size: 50px;
+        }
+
+        .camera-placeholder p {
+            font-size: 14px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .start-button {
+            background: #8738ed;
+            color: white;
+        }
+
+        .start-button:hover {
+            background: #9a55ff;
+        }
+
+        .stop-button {
+            background: #252a47;
+            color: #c8c8df;
+        }
+
+        .stop-button:hover {
+            background: #343957;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* PREDICTION */
+
+        .prediction-card {
+            margin-top: 25px;
+            background: #1b1d3a;
+            border: 1px solid #34335c;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .prediction-label {
+            color: #9999bb;
+            font-size: 12px;
+            letter-spacing: 2px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .prediction-letter {
+            font-size: 100px;
+            font-weight: 800;
+            color: #c4b5fd;
+            min-height: 120px;
+        }
+
+        .confidence-label {
+            color: #70e4a1;
+            font-size: 16px;
+            font-weight: 700;
+            margin-top: 15px;
+        }
+
+        .confidence-bar-container {
+            max-width: 500px;
+            height: 10px;
+            background: #292c49;
+            border-radius: 20px;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+
+        .confidence-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #8738ed, #c4b5fd);
+            border-radius: 20px;
+            transition: width 0.3s;
+        }
+
+        .prediction-message {
+            color: #9292b3;
+            font-size: 13px;
+            margin-top: 15px;
+        }
+
+        .error-message {
+            color: #ff8585;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 900px) {
+
+            .sidebar {
+                width: 75px;
+                padding: 20px 8px;
+            }
+
+            .brand {
+                justify-content: center;
+            }
+
+            .brand-text,
+            .menu-title,
+            .nav-text,
+            .sidebar-footer {
+                display: none;
+            }
+
+            .nav-link {
+                justify-content: center;
+                padding: 14px 5px;
+            }
+
+            .main-content {
+                margin-left: 75px;
+                width: calc(100% - 75px);
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 600px) {
+
+            .main-content {
+                padding: 15px;
+            }
+
+            .page-header h1 {
+                font-size: 24px;
+            }
+
+            .recognition-card {
+                padding: 15px;
+            }
+
+            .prediction-letter {
+                font-size: 75px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+
+            <span class="brand-icon">🤟</span>
+
+            <div class="brand-text">
+                <div class="brand-name">
+                    SignBridge <span>AI</span>
+                </div>
+
+                <div class="brand-subtitle">
+                    INTELLIGENT SIGN LANGUAGE PLATFORM
+                </div>
+            </div>
+
+        </div>
+
+        <div class="menu-title">MAIN MENU</div>
+
+        <a href="/" class="nav-link">
+            <span class="nav-icon">⌂</span>
+            <span class="nav-text">Dashboard</span>
+        </a>
+
+        <a href="/live-translator" class="nav-link">
+            <span class="nav-icon">🤟</span>
+            <span class="nav-text">Live Sign Translator</span>
+        </a>
+
+        <div class="menu-title">RECOGNITION</div>
+
+        <a href="/alphabet-recognition" class="nav-link active">
+            <span class="nav-icon">🔤</span>
+            <span class="nav-text">Alphabet Recognition</span>
+        </a>
+
+        <a href="/dynamic-recognition" class="nav-link">
+            <span class="nav-icon">👋</span>
+            <span class="nav-text">Dynamic Recognition</span>
+        </a>
+
+        <a href="/phrase-recognition" class="nav-link">
+            <span class="nav-icon">🧠</span>
+            <span class="nav-text">Phrase Recognition</span>
+        </a>
+
+        <div class="menu-title">COMMUNICATION</div>
+
+        <a href="/sentence-builder" class="nav-link">
+            <span class="nav-icon">📝</span>
+            <span class="nav-text">Sentence Builder</span>
+        </a>
+
+        <a href="/live-translator" class="nav-link">
+            <span class="nav-icon">🎤</span>
+            <span class="nav-text">Speech-to-Text</span>
+        </a>
+
+        <a href="/live-translator" class="nav-link">
+            <span class="nav-icon">🔊</span>
+            <span class="nav-text">Text-to-Speech</span>
+        </a>
+
+        <div class="menu-title">MORE</div>
+
+        <a href="#" class="nav-link">
+            <span class="nav-icon">🧠</span>
+            <span class="nav-text">Learning Assistant</span>
+        </a>
+
+        <a href="#" class="nav-link">
+            <span class="nav-icon">📚</span>
+            <span class="nav-text">History</span>
+        </a>
+
+        <a href="#" class="nav-link">
+            <span class="nav-icon">💜</span>
+            <span class="nav-text">About</span>
+        </a>
+
+        <div class="sidebar-footer">
+
+            <h4>✨ AI POWERED</h4>
+
+            <p>
+                Making communication accessible for everyone.
+            </p>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <header class="page-header">
+
+            <h1>🔤 Alphabet Recognition</h1>
+
+            <p>
+                Recognize Indian Sign Language alphabets A–Z
+                using Artificial Neural Networks.
+            </p>
+
+        </header>
+
+
+        <section class="recognition-card">
+
+            <div class="card-header">
+
+                <h2>Live Camera</h2>
+
+                <div class="camera-status" id="camera-status">
+                    ● CAMERA OFF
+                </div>
+
+            </div>
+
+
+            <div class="camera-container">
+
+                <video id="camera-video" autoplay playsinline></video>
+
+                <div class="camera-placeholder" id="camera-placeholder">
+
+                    <span>📷</span>
+
+                    <p>Start your camera to recognize alphabets</p>
+
+                </div>
+
+            </div>
+
+
+            <div class="controls">
+
+                <button
+                    class="start-button"
+                    id="start-camera"
+                >
+                    ▶ Start Camera
+                </button>
+
+                <button
+                    class="stop-button"
+                    id="stop-camera"
+                    disabled
+                >
+                    ■ Stop Camera
+                </button>
+
+            </div>
+
+
+            <div id="error-message" class="error-message"></div>
+
+
+            <!-- PREDICTION -->
+
+            <div class="prediction-card">
+
+                <div class="prediction-label">
+                    ANN - STATIC RECOGNITION
+                </div>
+
+                <div class="prediction-letter" id="alphabet-prediction">
+                    —
+                </div>
+
+                <div class="confidence-label" id="alphabet-confidence">
+                    Confidence: 0%
+                </div>
+
+                <div class="confidence-bar-container">
+
+                    <div
+                        class="confidence-bar"
+                        id="confidence-bar"
+                    ></div>
+
+                </div>
+
+                <div class="prediction-message" id="prediction-message">
+                    Show an alphabet sign with your hand.
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script>
+
+    const video = document.getElementById("camera-video");
+
+    const startButton = document.getElementById("start-camera");
+
+    const stopButton = document.getElementById("stop-camera");
+
+    const cameraStatus = document.getElementById("camera-status");
+
+    const cameraPlaceholder = document.getElementById("camera-placeholder");
+
+    const predictionElement = document.getElementById("alphabet-prediction");
+
+    const confidenceElement = document.getElementById("alphabet-confidence");
+
+    const confidenceBar = document.getElementById("confidence-bar");
+
+    const predictionMessage = document.getElementById("prediction-message");
+
+    const errorMessage = document.getElementById("error-message");
+
+
+    let cameraStream = null;
+
+    let predictionInterval = null;
+
+    let isCameraRunning = false;
+
+
+    // START CAMERA
+
+    async function startCamera() {
+
+        try {
+
+            errorMessage.textContent = "";
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+
+                video: {
+                    width: 640,
+                    height: 480,
+                    facingMode: "user"
+                },
+
+                audio: false
+
+            });
+
+            video.srcObject = cameraStream;
+
+            await video.play();
+
+            video.style.display = "block";
+
+            cameraPlaceholder.style.display = "none";
+
+            isCameraRunning = true;
+
+            startButton.disabled = true;
+
+            stopButton.disabled = false;
+
+            cameraStatus.textContent = "● CAMERA ACTIVE";
+
+            cameraStatus.classList.add("active");
+
+            predictionMessage.textContent =
+                "Show an alphabet sign clearly to the camera.";
+
+            predictionInterval = setInterval(
+                predictAlphabet,
+                300
+            );
+
+        }
+
+        catch (error) {
+
+            console.error("Camera error:", error);
+
+            errorMessage.textContent =
+                "Camera access failed. Please allow camera permission in your browser.";
+
+        }
+
+    }
+
+
+    // STOP CAMERA
+
+    function stopCamera() {
+
+        isCameraRunning = false;
+
+        if (predictionInterval) {
+
+            clearInterval(predictionInterval);
+
+            predictionInterval = null;
+
+        }
+
+        if (cameraStream) {
+
+            cameraStream.getTracks().forEach(
+                track => track.stop()
+            );
+
+            cameraStream = null;
+
+        }
+
+        video.srcObject = null;
+
+        video.style.display = "none";
+
+        cameraPlaceholder.style.display = "flex";
+
+        startButton.disabled = false;
+
+        stopButton.disabled = true;
+
+        cameraStatus.textContent = "● CAMERA OFF";
+
+        cameraStatus.classList.remove("active");
+
+        predictionElement.textContent = "—";
+
+        confidenceElement.textContent = "Confidence: 0%";
+
+        confidenceBar.style.width = "0%";
+
+        predictionMessage.textContent =
+            "Show an alphabet sign with your hand.";
+
+    }
+
+
+    // PREDICT ALPHABET
+
+    async function predictAlphabet() {
+
+        if (!isCameraRunning) return;
+
+        if (
+            video.readyState < 2 ||
+            video.videoWidth === 0
+        ) {
+            return;
+        }
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = video.videoWidth;
+
+        canvas.height = video.videoHeight;
+
+        const context = canvas.getContext("2d");
+
+        // Flip image to match the mirrored camera
+        context.translate(canvas.width, 0);
+
+        context.scale(-1, 1);
+
+        context.drawImage(
+            video,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        const imageData = canvas.toDataURL("image/jpeg");
+
+        try {
+
+            const response = await fetch(
+                "/api/predict-alphabet",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        image: imageData
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Prediction failed"
+                );
+
+            }
+
+            if (!data.hand_detected) {
+
+                predictionElement.textContent = "—";
+
+                confidenceElement.textContent =
+                    "Confidence: 0%";
+
+                confidenceBar.style.width = "0%";
+
+                predictionMessage.textContent =
+                    "No hand detected. Place your hand clearly in the camera.";
+
+                return;
+
+            }
+
+            predictionElement.textContent =
+                data.prediction;
+
+            confidenceElement.textContent =
+                "Confidence: " + data.confidence + "%";
+
+            confidenceBar.style.width =
+                data.confidence + "%";
+
+            predictionMessage.textContent =
+                "Alphabet detected successfully.";
+
+        }
+
+        catch (error) {
+
+            console.error("Prediction error:", error);
+
+            predictionMessage.textContent =
+                "Prediction error: " + error.message;
+
+        }
+
+    }
+
+
+    // BUTTON EVENTS
+
+    startButton.addEventListener(
+        "click",
+        startCamera
+    );
+
+    stopButton.addEventListener(
+        "click",
+        stopCamera
+    );
+
+
+    // CLEANUP
+
+    window.addEventListener(
+        "beforeunload",
+        stopCamera
+    );
+
+</script>
+
+</body>
+</html>

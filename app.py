@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from collections import deque
 import json
@@ -25,41 +24,64 @@ ANN_MODEL_PATH = BASE_DIR / "models" / "isl_alphabet_model.keras"
 SCALER_PATH = BASE_DIR / "models" / "alphabet_scaler.pkl"
 ANN_LABELS_PATH = BASE_DIR / "models" / "alphabet_labels.json"
 
-DYNAMIC_MODEL_PATH = BASE_DIR / "models" / "dynamic" / "isl_dynamic_model.keras"
-DYNAMIC_LABELS_PATH = BASE_DIR / "models" / "dynamic" / "dynamic_labels.npy"
+DYNAMIC_MODEL_PATH = (
+    BASE_DIR / "models" / "dynamic" / "isl_dynamic_model.keras"
+)
 
-PHRASE_MODEL_PATH = BASE_DIR / "models" / "phrases" / "isl_phrase_model.keras"
-PHRASE_LABELS_PATH = BASE_DIR / "models" / "phrases" / "phrase_labels.json"
+DYNAMIC_LABELS_PATH = (
+    BASE_DIR / "models" / "dynamic" / "dynamic_labels.npy"
+)
+
+PHRASE_MODEL_PATH = (
+    BASE_DIR / "models" / "phrases" / "isl_phrase_model.keras"
+)
+
+PHRASE_LABELS_PATH = (
+    BASE_DIR / "models" / "phrases" / "phrase_labels.json"
+)
 
 
 # ==================================================
-# FLASK
+# FLASK APPLICATION
 # ==================================================
 
 app = Flask(__name__)
+
 speech_to_text = SpeechToText()
 
 
 # ==================================================
-# LOAD ANN ALPHABET MODEL
+# MODEL SETTINGS
 # ==================================================
 
-print("Loading ANN alphabet model...")
+SEQUENCE_LENGTH = 30
+
+DYNAMIC_FEATURES = 63
+PHRASE_FEATURES = 258
+
+
+# ==================================================
+# LOAD ALPHABET ANN MODEL
+# ==================================================
+
+print("\nLoading Alphabet ANN model...")
 
 ann_model = load_model(ANN_MODEL_PATH)
+
 scaler = joblib.load(SCALER_PATH)
 
 with open(ANN_LABELS_PATH, "r") as file:
     ann_labels = json.load(file)
 
-print("ANN alphabet model loaded!")
+print("Alphabet ANN loaded!")
+print("Alphabet classes:", ann_labels)
 
 
 # ==================================================
 # LOAD DYNAMIC LSTM MODEL
 # ==================================================
 
-print("Loading dynamic sign model...")
+print("\nLoading Dynamic LSTM model...")
 
 dynamic_model = load_model(DYNAMIC_MODEL_PATH)
 
@@ -68,7 +90,7 @@ dynamic_labels = np.load(
     allow_pickle=True
 ).tolist()
 
-print("Dynamic sign model loaded!")
+print("Dynamic LSTM loaded!")
 print("Dynamic classes:", dynamic_labels)
 
 
@@ -76,32 +98,36 @@ print("Dynamic classes:", dynamic_labels)
 # LOAD PHRASE LSTM MODEL
 # ==================================================
 
-print("Loading phrase recognition model...")
+print("\nLoading Phrase LSTM model...")
 
 phrase_model = load_model(PHRASE_MODEL_PATH)
 
 with open(PHRASE_LABELS_PATH, "r") as file:
     phrase_labels = json.load(file)
 
-print("Phrase model loaded!")
+print("Phrase LSTM loaded!")
 print("Phrase classes:", phrase_labels)
 
 
 # ==================================================
-# MEDIAPIPE HANDS - ANN AND DYNAMIC MODEL
+# MEDIAPIPE HANDS
+# ALPHABET + DYNAMIC
 # ==================================================
 
 mp_hands = mp.solutions.hands
 
 hands = mp_hands.Hands(
-    static_image_mode=True,
+    static_image_mode=False,
     max_num_hands=1,
-    min_detection_confidence=0.7
+    model_complexity=1,
+    min_detection_confidence=0.7,
+    min_tracking_confidence=0.7
 )
 
 
 # ==================================================
-# MEDIAPIPE HOLISTIC - PHRASE MODEL
+# MEDIAPIPE HOLISTIC
+# PHRASE RECOGNITION
 # ==================================================
 
 mp_holistic = mp.solutions.holistic
@@ -118,20 +144,48 @@ holistic = mp_holistic.Holistic(
 
 
 # ==================================================
-# SEQUENCE SETTINGS
+# SEQUENCE BUFFERS
 # ==================================================
 
-SEQUENCE_LENGTH = 30
-
-DYNAMIC_FEATURES = 63
-PHRASE_FEATURES = 258
-
 dynamic_sequence = deque(maxlen=SEQUENCE_LENGTH)
+
 phrase_sequence = deque(maxlen=SEQUENCE_LENGTH)
 
 
 # ==================================================
-# ANN FEATURE EXTRACTION
+# IMAGE DECODING
+# ==================================================
+
+def decode_image(data):
+
+    if not data or "image" not in data:
+        raise ValueError("Image is missing")
+
+    image_data = data["image"]
+
+    if "," in image_data:
+        image_data = image_data.split(",", 1)[1]
+
+    image_bytes = base64.b64decode(image_data)
+
+    image_array = np.frombuffer(
+        image_bytes,
+        np.uint8
+    )
+
+    frame = cv2.imdecode(
+        image_array,
+        cv2.IMREAD_COLOR
+    )
+
+    if frame is None:
+        raise ValueError("Invalid image")
+
+    return frame
+
+
+# ==================================================
+# ALPHABET / DYNAMIC LANDMARK EXTRACTION
 # ==================================================
 
 def extract_landmarks(hand):
@@ -165,14 +219,17 @@ def extract_landmarks(hand):
 
 # ==================================================
 # PHRASE FEATURE EXTRACTION
-# MUST MATCH COLLECTOR EXACTLY
+# MUST MATCH TRAINING DATA
 # ==================================================
 
 def extract_phrase_features(results):
 
     features = []
 
-    # Pose: 33 landmarks x 4 values = 132
+    # ----------------------------------------------
+    # POSE
+    # 33 landmarks x 4 = 132 features
+    # ----------------------------------------------
 
     if results.pose_landmarks:
 
@@ -189,7 +246,11 @@ def extract_phrase_features(results):
 
         features.extend([0.0] * 132)
 
-    # Left hand: 21 landmarks x 3 values = 63
+
+    # ----------------------------------------------
+    # LEFT HAND
+    # 21 landmarks x 3 = 63 features
+    # ----------------------------------------------
 
     if results.left_hand_landmarks:
 
@@ -205,7 +266,11 @@ def extract_phrase_features(results):
 
         features.extend([0.0] * 63)
 
-    # Right hand: 21 landmarks x 3 values = 63
+
+    # ----------------------------------------------
+    # RIGHT HAND
+    # 21 landmarks x 3 = 63 features
+    # ----------------------------------------------
 
     if results.right_hand_landmarks:
 
@@ -221,10 +286,124 @@ def extract_phrase_features(results):
 
         features.extend([0.0] * 63)
 
+
     return np.array(
         features,
         dtype=np.float32
     )
+
+
+# ==================================================
+# ALPHABET PREDICTION HELPER
+# ==================================================
+
+def predict_alphabet_from_hand(hand):
+
+    features = extract_landmarks(hand)
+
+    ann_input = features.reshape(
+        1,
+        DYNAMIC_FEATURES
+    )
+
+    ann_scaled = scaler.transform(ann_input)
+
+    probabilities = ann_model.predict(
+        ann_scaled,
+        verbose=0
+    )[0]
+
+    prediction_index = int(
+        np.argmax(probabilities)
+    )
+
+    prediction = str(
+        ann_labels[prediction_index]
+    )
+
+    confidence = float(
+        probabilities[prediction_index] * 100
+    )
+
+    return prediction, confidence
+
+
+# ==================================================
+# DYNAMIC PREDICTION HELPER
+# ==================================================
+
+def predict_dynamic_sequence():
+
+    if len(dynamic_sequence) < SEQUENCE_LENGTH:
+
+        return "Collecting frames...", 0.0
+
+    dynamic_input = np.array(
+        dynamic_sequence,
+        dtype=np.float32
+    ).reshape(
+        1,
+        SEQUENCE_LENGTH,
+        DYNAMIC_FEATURES
+    )
+
+    probabilities = dynamic_model.predict(
+        dynamic_input,
+        verbose=0
+    )[0]
+
+    prediction_index = int(
+        np.argmax(probabilities)
+    )
+
+    prediction = str(
+        dynamic_labels[prediction_index]
+    )
+
+    confidence = float(
+        probabilities[prediction_index] * 100
+    )
+
+    return prediction, confidence
+
+
+# ==================================================
+# PHRASE PREDICTION HELPER
+# ==================================================
+
+def predict_phrase_sequence():
+
+    if len(phrase_sequence) < SEQUENCE_LENGTH:
+
+        return "Collecting frames...", 0.0
+
+    phrase_input = np.array(
+        phrase_sequence,
+        dtype=np.float32
+    ).reshape(
+        1,
+        SEQUENCE_LENGTH,
+        PHRASE_FEATURES
+    )
+
+    probabilities = phrase_model.predict(
+        phrase_input,
+        verbose=0
+    )[0]
+
+    prediction_index = int(
+        np.argmax(probabilities)
+    )
+
+    prediction = str(
+        phrase_labels[prediction_index]
+    )
+
+    confidence = float(
+        probabilities[prediction_index] * 100
+    )
+
+    return prediction, confidence
 
 
 # ==================================================
@@ -238,13 +417,37 @@ def dashboard():
 
 
 # ==================================================
-# LIVE TRANSLATOR
+# RECOGNITION PAGES
 # ==================================================
 
 @app.route("/live-translator")
 def live_translator():
 
     return render_template("live_translator.html")
+
+
+@app.route("/alphabet-recognition")
+def alphabet_recognition():
+
+    return render_template("alphabet_recognition.html")
+
+
+@app.route("/dynamic-recognition")
+def dynamic_recognition():
+
+    return render_template("dynamic_recognition.html")
+
+
+@app.route("/phrase-recognition")
+def phrase_recognition():
+
+    return render_template("phrase_recognition.html")
+
+
+@app.route("/sentence-builder")
+def sentence_builder():
+
+    return render_template("sentence_builder.html")
 
 
 # ==================================================
@@ -290,129 +493,85 @@ def speech_to_text_api():
 def reset_sequence():
 
     dynamic_sequence.clear()
+
     phrase_sequence.clear()
 
     return jsonify({
         "status": "success",
-        "message": "All recognition sequences reset"
+        "message": "All sequences reset"
     })
 
 
 # ==================================================
-# UNIFIED AI PREDICTION
-# ANN + DYNAMIC LSTM + PHRASE LSTM
+# ALPHABET RECOGNITION API
+# ANN ONLY
 # ==================================================
 
-@app.route("/api/predict", methods=["POST"])
-def predict():
+@app.route("/api/predict-alphabet", methods=["POST"])
+def predict_alphabet():
 
     try:
 
         data = request.get_json()
 
-        if not data or "image" not in data:
+        frame = decode_image(data)
 
-            return jsonify({
-                "error": "Image is missing"
-            }), 400
-
-        # ------------------------------------------
-        # DECODE IMAGE
-        # ------------------------------------------
-
-        image_data = data["image"].split(",", 1)[1]
-
-        image_bytes = base64.b64decode(image_data)
-
-        image_array = np.frombuffer(
-            image_bytes,
-            np.uint8
-        )
-
-        frame = cv2.imdecode(
-            image_array,
-            cv2.IMREAD_COLOR
-        )
-
-        if frame is None:
-
-            return jsonify({
-                "error": "Invalid image"
-            }), 400
-
-        # ------------------------------------------
-        # PHRASE MODEL: MEDIAPIPE HOLISTIC
-        # ------------------------------------------
-
-        # The collector flips the frame before
-        # extracting Holistic landmarks.
-        phrase_frame = cv2.flip(frame, 1)
-
-        phrase_rgb = cv2.cvtColor(
-            phrase_frame,
+        rgb = cv2.cvtColor(
+            frame,
             cv2.COLOR_BGR2RGB
         )
 
-        holistic_results = holistic.process(phrase_rgb)
+        hand_results = hands.process(rgb)
 
-        phrase_has_landmarks = (
-            holistic_results.pose_landmarks is not None
-            or holistic_results.left_hand_landmarks is not None
-            or holistic_results.right_hand_landmarks is not None
+        if not hand_results.multi_hand_landmarks:
+
+            return jsonify({
+                "hand_detected": False,
+                "prediction": "No hand detected",
+                "confidence": 0
+            })
+
+        hand = hand_results.multi_hand_landmarks[0]
+
+        prediction, confidence = predict_alphabet_from_hand(
+            hand
         )
 
-        phrase_prediction = "Waiting for sign..."
-        phrase_confidence = 0.0
-        phrase_frames = 0
+        return jsonify({
 
-        if phrase_has_landmarks:
+            "hand_detected": True,
 
-            phrase_features = extract_phrase_features(
-                holistic_results
+            "prediction": prediction,
+
+            "confidence": round(
+                confidence,
+                2
             )
 
-            phrase_sequence.append(phrase_features)
+        })
 
-            phrase_frames = len(phrase_sequence)
+    except Exception as error:
 
-            if phrase_frames == SEQUENCE_LENGTH:
+        print("Alphabet prediction error:", error)
 
-                phrase_input = np.array(
-                    phrase_sequence,
-                    dtype=np.float32
-                ).reshape(
-                    1,
-                    SEQUENCE_LENGTH,
-                    PHRASE_FEATURES
-                )
+        return jsonify({
+            "error": str(error)
+        }), 500
 
-                phrase_probabilities = phrase_model.predict(
-                    phrase_input,
-                    verbose=0
-                )[0]
 
-                phrase_index = int(
-                    np.argmax(phrase_probabilities)
-                )
+# ==================================================
+# DYNAMIC RECOGNITION API
+# DYNAMIC LSTM ONLY
+# ==================================================
 
-                phrase_prediction = str(
-                    phrase_labels[phrase_index]
-                )
+@app.route("/api/predict-dynamic", methods=["POST"])
+def predict_dynamic():
 
-                phrase_confidence = float(
-                    phrase_probabilities[phrase_index] * 100
-                )
+    try:
 
-        else:
+        data = request.get_json()
 
-            phrase_sequence.clear()
-            phrase_frames = 0
-
-            phrase_prediction = "No phrase detected"
-
-        # ------------------------------------------
-        # ANN + DYNAMIC MODEL: MEDIAPIPE HANDS
-        # ------------------------------------------
+        frame = decode_image(data)
 
         rgb = cv2.cvtColor(
             frame,
@@ -430,20 +589,10 @@ def predict():
                 "hand_detected": False,
 
                 "prediction": "No hand detected",
+
                 "confidence": 0,
 
-                "static_prediction": "No hand detected",
-                "static_confidence": 0,
-
-                "dynamic_prediction": "Waiting for hand",
-                "dynamic_confidence": 0,
-                "sequence_frames": 0,
-
-                "phrase_prediction": phrase_prediction,
-                "phrase_confidence": round(
-                    phrase_confidence, 1
-                ),
-                "phrase_frames": phrase_frames
+                "sequence_frames": 0
 
             })
 
@@ -451,102 +600,330 @@ def predict():
 
         features = extract_landmarks(hand)
 
-        # ------------------------------------------
-        # ANN: ALPHABET PREDICTION
-        # ------------------------------------------
-
-        ann_input = features.reshape(
-            1,
-            DYNAMIC_FEATURES
-        )
-
-        ann_scaled = scaler.transform(ann_input)
-
-        ann_probabilities = ann_model.predict(
-            ann_scaled,
-            verbose=0
-        )[0]
-
-        ann_index = int(
-            np.argmax(ann_probabilities)
-        )
-
-        static_prediction = str(
-            ann_labels[ann_index]
-        )
-
-        static_confidence = float(
-            ann_probabilities[ann_index] * 100
-        )
-
-        # ------------------------------------------
-        # LSTM: DYNAMIC SIGN PREDICTION
-        # ------------------------------------------
-
         dynamic_sequence.append(features)
 
-        dynamic_prediction = "Collecting frames..."
-        dynamic_confidence = 0.0
-
-        if len(dynamic_sequence) == SEQUENCE_LENGTH:
-
-            dynamic_input = np.array(
-                dynamic_sequence,
-                dtype=np.float32
-            ).reshape(
-                1,
-                SEQUENCE_LENGTH,
-                DYNAMIC_FEATURES
-            )
-
-            dynamic_probabilities = dynamic_model.predict(
-                dynamic_input,
-                verbose=0
-            )[0]
-
-            dynamic_index = int(
-                np.argmax(dynamic_probabilities)
-            )
-
-            dynamic_prediction = str(
-                dynamic_labels[dynamic_index]
-            )
-
-            dynamic_confidence = float(
-                dynamic_probabilities[dynamic_index] * 100
-            )
-
-        # ------------------------------------------
-        # FINAL RESPONSE
-        # ------------------------------------------
+        prediction, confidence = predict_dynamic_sequence()
 
         return jsonify({
 
             "hand_detected": True,
 
-            # ANN
-            "prediction": static_prediction,
+            "prediction": prediction,
+
             "confidence": round(
-                static_confidence, 1
+                confidence,
+                2
+            ),
+
+            "sequence_frames": len(dynamic_sequence)
+
+        })
+
+    except Exception as error:
+
+        print("Dynamic prediction error:", error)
+
+        return jsonify({
+            "error": str(error)
+        }), 500
+
+
+# ==================================================
+# RESET DYNAMIC SEQUENCE
+# ==================================================
+
+@app.route("/api/reset-dynamic", methods=["POST"])
+def reset_dynamic():
+
+    dynamic_sequence.clear()
+
+    return jsonify({
+        "status": "success",
+        "message": "Dynamic sequence reset"
+    })
+
+
+# ==================================================
+# PHRASE RECOGNITION API
+# PHRASE LSTM ONLY
+# ==================================================
+
+@app.route("/api/predict-phrase", methods=["POST"])
+def predict_phrase():
+
+    try:
+
+        data = request.get_json()
+
+        frame = decode_image(data)
+
+        # Mirror image to match training preprocessing
+        phrase_frame = cv2.flip(frame, 1)
+
+        phrase_rgb = cv2.cvtColor(
+            phrase_frame,
+            cv2.COLOR_BGR2RGB
+        )
+
+        holistic_results = holistic.process(
+            phrase_rgb
+        )
+
+        phrase_has_landmarks = (
+
+            holistic_results.pose_landmarks is not None
+
+            or holistic_results.left_hand_landmarks is not None
+
+            or holistic_results.right_hand_landmarks is not None
+
+        )
+
+        if not phrase_has_landmarks:
+
+            phrase_sequence.clear()
+
+            return jsonify({
+
+                "hand_detected": False,
+
+                "prediction": "No sign detected",
+
+                "confidence": 0,
+
+                "sequence_frames": 0
+
+            })
+
+        phrase_features = extract_phrase_features(
+            holistic_results
+        )
+
+        phrase_sequence.append(
+            phrase_features
+        )
+
+        prediction, confidence = predict_phrase_sequence()
+
+        return jsonify({
+
+            "hand_detected": True,
+
+            "prediction": prediction,
+
+            "confidence": round(
+                confidence,
+                2
+            ),
+
+            "sequence_frames": len(phrase_sequence)
+
+        })
+
+    except Exception as error:
+
+        print("Phrase prediction error:", error)
+
+        return jsonify({
+            "error": str(error)
+        }), 500
+
+
+# ==================================================
+# RESET PHRASE SEQUENCE
+# ==================================================
+
+@app.route("/api/reset-phrase", methods=["POST"])
+def reset_phrase():
+
+    phrase_sequence.clear()
+
+    return jsonify({
+        "status": "success",
+        "message": "Phrase sequence reset"
+    })
+
+
+# ==================================================
+# UNIFIED LIVE SIGN TRANSLATOR
+# ANN + DYNAMIC LSTM + PHRASE LSTM
+# ==================================================
+
+@app.route("/api/predict", methods=["POST"])
+def predict():
+
+    try:
+
+        data = request.get_json()
+
+        frame = decode_image(data)
+
+        # ==========================================
+        # PHRASE RECOGNITION
+        # ==========================================
+
+        phrase_frame = cv2.flip(
+            frame,
+            1
+        )
+
+        phrase_rgb = cv2.cvtColor(
+            phrase_frame,
+            cv2.COLOR_BGR2RGB
+        )
+
+        holistic_results = holistic.process(
+            phrase_rgb
+        )
+
+        phrase_has_landmarks = (
+
+            holistic_results.pose_landmarks is not None
+
+            or holistic_results.left_hand_landmarks is not None
+
+            or holistic_results.right_hand_landmarks is not None
+
+        )
+
+        phrase_prediction = "Waiting for sign..."
+
+        phrase_confidence = 0.0
+
+        phrase_frames = 0
+
+        if phrase_has_landmarks:
+
+            phrase_features = extract_phrase_features(
+                holistic_results
+            )
+
+            phrase_sequence.append(
+                phrase_features
+            )
+
+            phrase_frames = len(phrase_sequence)
+
+            phrase_prediction, phrase_confidence = (
+                predict_phrase_sequence()
+            )
+
+        else:
+
+            phrase_sequence.clear()
+
+            phrase_prediction = "No phrase detected"
+
+            phrase_frames = 0
+
+
+        # ==========================================
+        # ALPHABET + DYNAMIC RECOGNITION
+        # ==========================================
+
+        rgb = cv2.cvtColor(
+            frame,
+            cv2.COLOR_BGR2RGB
+        )
+
+        hand_results = hands.process(rgb)
+
+        if not hand_results.multi_hand_landmarks:
+
+            dynamic_sequence.clear()
+
+            return jsonify({
+
+                "hand_detected": False,
+
+                "prediction": "No hand detected",
+
+                "confidence": 0,
+
+                "static_prediction": "No hand detected",
+
+                "static_confidence": 0,
+
+                "dynamic_prediction": "Waiting for hand",
+
+                "dynamic_confidence": 0,
+
+                "sequence_frames": 0,
+
+                "phrase_prediction": phrase_prediction,
+
+                "phrase_confidence": round(
+                    phrase_confidence,
+                    1
+                ),
+
+                "phrase_frames": phrase_frames
+
+            })
+
+        hand = hand_results.multi_hand_landmarks[0]
+
+        # ==========================================
+        # ALPHABET ANN
+        # ==========================================
+
+        static_prediction, static_confidence = (
+            predict_alphabet_from_hand(hand)
+        )
+
+        # ==========================================
+        # DYNAMIC LSTM
+        # ==========================================
+
+        features = extract_landmarks(hand)
+
+        dynamic_sequence.append(features)
+
+        dynamic_prediction, dynamic_confidence = (
+            predict_dynamic_sequence()
+        )
+
+        # ==========================================
+        # FINAL RESPONSE
+        # ==========================================
+
+        return jsonify({
+
+            "hand_detected": True,
+
+            # Alphabet
+            "prediction": static_prediction,
+
+            "confidence": round(
+                static_confidence,
+                1
             ),
 
             "static_prediction": static_prediction,
+
             "static_confidence": round(
-                static_confidence, 1
+                static_confidence,
+                1
             ),
 
-            # Dynamic LSTM
+            # Dynamic
             "dynamic_prediction": dynamic_prediction,
+
             "dynamic_confidence": round(
-                dynamic_confidence, 1
+                dynamic_confidence,
+                1
             ),
+
             "sequence_frames": len(dynamic_sequence),
 
-            # Phrase LSTM
+            # Phrase
             "phrase_prediction": phrase_prediction,
+
             "phrase_confidence": round(
-                phrase_confidence, 1
+                phrase_confidence,
+                1
             ),
+
             "phrase_frames": phrase_frames
 
         })

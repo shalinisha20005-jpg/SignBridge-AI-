@@ -28,13 +28,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const CONFIDENCE_THRESHOLD = 80;
     const STABLE_COUNT_REQUIRED = 5;
 
+    // Update the Sentence Builder UI
     function updateSentence(message) {
         sentenceOutput.textContent =
             sentence || "Your sentence will appear here...";
 
-        sentenceStatus.textContent = message;
+        if (sentenceStatus) {
+            sentenceStatus.textContent = message;
+        }
     }
 
+    // Get prediction confidence
     function getConfidence(element) {
         if (!element) return 0;
 
@@ -43,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return match ? Number(match[1]) : 0;
     }
 
+    // Get the currently recognized alphabet or dynamic sign
     function getCurrentSign() {
         const staticSign = staticPrediction?.textContent.trim();
         const dynamicSign = dynamicPrediction?.textContent.trim();
@@ -67,11 +72,36 @@ document.addEventListener("DOMContentLoaded", () => {
         return "";
     }
 
+    // Add a recognized alphabet
     function addSign(sign) {
         if (!sign) return;
 
         sentence += sign;
         updateSentence("Added " + sign + " to your sentence.");
+    }
+
+    // Add recognized text intelligently
+    function addRecognizedText(text) {
+        if (!text || !text.trim()) return;
+
+        let cleanedText = text
+            .trim()
+            .replace(/_/g, " ")
+            .replace(/\s+/g, " ");
+
+        // Capitalize the first letter
+        cleanedText =
+            cleanedText.charAt(0).toUpperCase() +
+            cleanedText.slice(1).toLowerCase();
+
+        // Add spacing between existing sentence and recognized phrase
+        if (sentence && !sentence.endsWith(" ")) {
+            sentence += " ";
+        }
+
+        sentence += cleanedText;
+
+        updateSentence("Recognized phrase added successfully.");
     }
 
     // Manual sign addition
@@ -87,7 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
         addSign(sign);
     });
 
-    // Automatic sentence generation
+    // Automatic alphabet recognition
     function checkAutomaticSign() {
         if (!autoMode) return;
 
@@ -116,6 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // Start automatic sentence building
     function startAutoBuild() {
         autoMode = true;
         previousCandidate = "";
@@ -123,12 +154,17 @@ document.addEventListener("DOMContentLoaded", () => {
         lastAddedSign = "";
 
         autoButton.textContent = "Stop Auto Build";
+
         sentenceStatus.textContent =
             "Automatic mode ON. Show one sign steadily, then briefly remove your hand before the next sign.";
 
-        checkTimer = window.setInterval(checkAutomaticSign, 150);
+        checkTimer = window.setInterval(
+            checkAutomaticSign,
+            150
+        );
     }
 
+    // Stop automatic sentence building
     function stopAutoBuild() {
         autoMode = false;
 
@@ -137,10 +173,15 @@ document.addEventListener("DOMContentLoaded", () => {
             checkTimer = null;
         }
 
-        autoButton.textContent = "Start Auto Build";
-        sentenceStatus.textContent = "Automatic mode stopped.";
+        if (autoButton) {
+            autoButton.textContent = "Start Auto Build";
+        }
+
+        sentenceStatus.textContent =
+            "Automatic mode stopped.";
     }
 
+    // Auto Build button
     if (autoButton) {
         autoButton.addEventListener("click", () => {
             if (autoMode) {
@@ -152,69 +193,76 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Add space
-    spaceButton.addEventListener("click", () => {
-        if (sentence && !sentence.endsWith(" ")) {
-            sentence += " ";
-            updateSentence("Space added.");
-        }
-    });
+    if (spaceButton) {
+        spaceButton.addEventListener("click", () => {
+            if (sentence && !sentence.endsWith(" ")) {
+                sentence += " ";
+                updateSentence("Space added.");
+            }
+        });
+    }
 
     // Delete last character
-    deleteButton.addEventListener("click", () => {
-        sentence = sentence.slice(0, -1);
-        updateSentence("Last character deleted.");
-    });
+    if (deleteButton) {
+        deleteButton.addEventListener("click", () => {
+            sentence = sentence.slice(0, -1);
+            updateSentence("Last character deleted.");
+        });
+    }
 
     // Clear sentence
-    clearButton.addEventListener("click", () => {
-        sentence = "";
-        updateSentence("Sentence cleared.");
-    });
+    if (clearButton) {
+        clearButton.addEventListener("click", () => {
+            sentence = "";
+            updateSentence("Sentence cleared.");
+
+            previousCandidate = "";
+            stableCount = 0;
+            lastAddedSign = "";
+        });
+    }
 
     // Text-to-speech
-    speakButton.addEventListener("click", () => {
-        if (!sentence.trim()) {
+    if (speakButton) {
+        speakButton.addEventListener("click", () => {
+            if (!sentence.trim()) {
+                sentenceStatus.textContent =
+                    "Please build a sentence first.";
+                return;
+            }
+
+            if (!("speechSynthesis" in window)) {
+                sentenceStatus.textContent =
+                    "Speech output is not supported in this browser.";
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+
+            const speech = new SpeechSynthesisUtterance(sentence);
+
+            speech.lang = "en-IN";
+            speech.rate = 0.9;
+
+            window.speechSynthesis.speak(speech);
+
             sentenceStatus.textContent =
-                "Please build a sentence first.";
-            return;
-        }
+                "Speaking your sentence...";
+        });
+    }
 
-        if (!("speechSynthesis" in window)) {
-            sentenceStatus.textContent =
-                "Speech output is not supported in this browser.";
-            return;
-        }
+    // Receive recognized phrases from Phrase Recognition
+    window.addEventListener("signbridge:add-text", (event) => {
+        const recognizedText = event.detail?.text;
 
-        window.speechSynthesis.cancel();
+        if (!recognizedText) return;
 
-        const speech = new SpeechSynthesisUtterance(sentence);
-        speech.lang = "en-IN";
-        speech.rate = 0.9;
-
-        window.speechSynthesis.speak(speech);
-
-        sentenceStatus.textContent = "Speaking your sentence...";
+        addRecognizedText(recognizedText);
     });
-    // Receive recognized speech and add it to the sentence
-window.addEventListener("signbridge:add-text", (event) => {
 
-    const spokenText = event.detail.text;
-
-    if (!spokenText || !spokenText.trim()) {
-        return;
-    }
-
-    if (sentence && !sentence.endsWith(" ")) {
-        sentence += " ";
-    }
-
-    sentence += spokenText.trim();
-
-    updateSentence("Speech added to your sentence successfully!");
-
-});
-
+    // Initialize
     updateSentence("Ready to build your sentence.");
 
+    // Clean up timer
     window.addEventListener("beforeunload", stopAutoBuild);
 });

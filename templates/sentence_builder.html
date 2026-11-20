@@ -1,0 +1,959 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h1>📝 AI Sentence Builder</h1>
+    <p>
+        Use Indian Sign Language to build sentences automatically.
+        Sign in front of your camera and SignBridge AI will recognize your signs.
+    </p>
+
+    <!-- Sentence Output -->
+    <div class="card p-4 mt-4">
+        <h3>📝 Your Sentence</h3>
+
+        <div id="sentence-output"
+             style="min-height:100px;
+                    padding:20px;
+                    font-size:24px;
+                    border:2px solid #ddd;
+                    border-radius:12px;
+                    background:#f8f9fa;
+                    color:#222;">
+            Your sentence will appear here...
+        </div>
+
+        <div class="mt-3">
+
+            <button class="btn btn-primary" id="add-space">
+                ➕ Add Space
+            </button>
+
+            <button class="btn btn-warning" id="delete-last">
+                ⌫ Delete Last
+            </button>
+
+            <button class="btn btn-danger" id="clear-sentence">
+                🗑️ Clear
+            </button>
+
+            <button class="btn btn-success" id="speak-sentence">
+                🔊 Speak
+            </button>
+
+        </div>
+    </div>
+
+
+    <!-- Manual Text Input -->
+    <div class="card p-4 mt-4">
+
+        <h3>✍️ Manual Input</h3>
+
+        <div class="input-group">
+
+            <input type="text"
+                   id="manual-input"
+                   class="form-control"
+                   placeholder="Enter text manually">
+
+            <button class="btn btn-primary"
+                    id="add-manual-text">
+                Add
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- AI Sentence Builder -->
+    <div class="card p-4 mt-4">
+
+        <h3>🤖 AI Sign Recognition</h3>
+
+        <p>
+            Start your camera and perform signs.
+            The AI will recognize alphabets, dynamic signs, and phrases
+            and automatically add them to your sentence.
+        </p>
+
+
+        <!-- Camera -->
+        <div id="camera-container"
+             style="display:none;
+                    text-align:center;
+                    margin-top:20px;">
+
+            <video id="sentence-camera"
+                   autoplay
+                   playsinline
+                   style="width:100%;
+                          max-width:600px;
+                          border-radius:15px;
+                          border:3px solid #6c63ff;">
+            </video>
+
+            <canvas id="sentence-canvas"
+                    style="display:none;">
+            </canvas>
+
+        </div>
+
+
+        <!-- Prediction -->
+        <div class="mt-4">
+
+            <h4>Recognized Sign:</h4>
+
+            <div id="recognized-sign"
+                 style="font-size:32px;
+                        font-weight:bold;
+                        color:#6c63ff;">
+                Waiting...
+            </div>
+
+            <div id="prediction-details"
+                 style="margin-top:10px;
+                        color:gray;">
+            </div>
+
+        </div>
+
+
+        <!-- Status -->
+        <div class="mt-3">
+
+            <span id="camera-status"
+                  class="badge bg-secondary">
+                Camera stopped
+            </span>
+
+        </div>
+
+
+        <!-- Buttons -->
+        <div class="mt-4">
+
+            <button class="btn btn-success"
+                    id="auto-build">
+                ▶ Start AI Sentence Building
+            </button>
+
+            <button class="btn btn-danger"
+                    id="stop-build"
+                    style="display:none;">
+                ⏹ Stop
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // ==========================================
+    // ELEMENTS
+    // ==========================================
+
+    const sentenceOutput =
+        document.getElementById("sentence-output");
+
+    const video =
+        document.getElementById("sentence-camera");
+
+    const canvas =
+        document.getElementById("sentence-canvas");
+
+    const cameraContainer =
+        document.getElementById("camera-container");
+
+    const recognizedSign =
+        document.getElementById("recognized-sign");
+
+    const predictionDetails =
+        document.getElementById("prediction-details");
+
+    const cameraStatus =
+        document.getElementById("camera-status");
+
+    const startButton =
+        document.getElementById("auto-build");
+
+    const stopButton =
+        document.getElementById("stop-build");
+
+    const manualInput =
+        document.getElementById("manual-input");
+
+
+    // ==========================================
+    // VARIABLES
+    // ==========================================
+
+    let sentence = "";
+
+    let cameraStream = null;
+
+    let recognitionInterval = null;
+
+    let isRunning = false;
+
+    let requestInProgress = false;
+
+    let stablePrediction = "";
+
+    let stableCount = 0;
+
+    let lastAddedSign = "";
+
+    let handWasDetected = false;
+
+    const REQUIRED_STABLE_FRAMES = 5;
+
+    const STATIC_CONFIDENCE_THRESHOLD = 85;
+
+    const DYNAMIC_CONFIDENCE_THRESHOLD = 80;
+
+    const PHRASE_CONFIDENCE_THRESHOLD = 80;
+
+
+    // ==========================================
+    // SENTENCE FUNCTIONS
+    // ==========================================
+
+    function updateSentence() {
+
+        sentenceOutput.textContent =
+            sentence.trim() === ""
+                ? "Your sentence will appear here..."
+                : sentence;
+
+    }
+
+
+    function addText(text) {
+
+        if (!text || text.trim() === "") {
+            return;
+        }
+
+        text = text.trim();
+
+        if (sentence.trim() === "") {
+
+            sentence = text;
+
+        } else {
+
+            sentence += " " + text;
+
+        }
+
+        updateSentence();
+
+    }
+
+
+    function addSign(sign) {
+
+        if (!sign || sign.trim() === "") {
+            return;
+        }
+
+        sign = sign.trim();
+
+        // Alphabet signs should normally be added individually.
+        // Phrase predictions may contain multiple words.
+
+        if (sentence.trim() === "") {
+
+            sentence = sign;
+
+        } else {
+
+            sentence += " " + sign;
+
+        }
+
+        updateSentence();
+
+    }
+
+
+    function deleteLast() {
+
+        if (sentence.trim() === "") {
+            return;
+        }
+
+        const words = sentence.trim().split(/\s+/);
+
+        words.pop();
+
+        sentence = words.join(" ");
+
+        updateSentence();
+
+    }
+
+
+    function clearSentence() {
+
+        sentence = "";
+
+        updateSentence();
+
+    }
+
+
+    // ==========================================
+    // BUTTON EVENTS
+    // ==========================================
+
+    document.getElementById("add-space")
+        .addEventListener("click", function () {
+
+            if (sentence !== "" &&
+                !sentence.endsWith(" ")) {
+
+                sentence += " ";
+
+                updateSentence();
+
+            }
+
+        });
+
+
+    document.getElementById("delete-last")
+        .addEventListener("click", deleteLast);
+
+
+    document.getElementById("clear-sentence")
+        .addEventListener("click", clearSentence);
+
+
+    document.getElementById("add-manual-text")
+        .addEventListener("click", function () {
+
+            const text = manualInput.value.trim();
+
+            if (text !== "") {
+
+                addText(text);
+
+                manualInput.value = "";
+
+            }
+
+        });
+
+
+    manualInput.addEventListener("keydown", function (event) {
+
+        if (event.key === "Enter") {
+
+            event.preventDefault();
+
+            document.getElementById("add-manual-text").click();
+
+        }
+
+    });
+
+
+    // ==========================================
+    // TEXT TO SPEECH
+    // ==========================================
+
+    document.getElementById("speak-sentence")
+        .addEventListener("click", function () {
+
+            if (sentence.trim() === "") {
+
+                alert("Please build a sentence first.");
+
+                return;
+
+            }
+
+            if (!("speechSynthesis" in window)) {
+
+                alert("Text-to-speech is not supported in this browser.");
+
+                return;
+
+            }
+
+            window.speechSynthesis.cancel();
+
+            const speech =
+                new SpeechSynthesisUtterance(sentence);
+
+            speech.lang = "en-IN";
+
+            speech.rate = 0.9;
+
+            speech.pitch = 1;
+
+            window.speechSynthesis.speak(speech);
+
+        });
+
+
+    // ==========================================
+    // CAMERA START
+    // ==========================================
+
+    async function startCamera() {
+
+        try {
+
+            cameraStream =
+                await navigator.mediaDevices.getUserMedia({
+
+                    video: {
+                        width: {
+                            ideal: 640
+                        },
+
+                        height: {
+                            ideal: 480
+                        },
+
+                        facingMode: "user"
+
+                    },
+
+                    audio: false
+
+                });
+
+
+            video.srcObject = cameraStream;
+
+            cameraContainer.style.display = "block";
+
+            await video.play();
+
+
+            cameraStatus.textContent =
+                "Camera running";
+
+            cameraStatus.className =
+                "badge bg-success";
+
+
+            return true;
+
+        } catch (error) {
+
+            console.error("Camera error:", error);
+
+            alert(
+                "Unable to access camera.\n\n" +
+                "Please allow camera permission in your browser."
+            );
+
+            cameraStatus.textContent =
+                "Camera error";
+
+            cameraStatus.className =
+                "badge bg-danger";
+
+            return false;
+
+        }
+
+    }
+
+
+    // ==========================================
+    // CAMERA STOP
+    // ==========================================
+
+    function stopCamera() {
+
+        if (cameraStream) {
+
+            cameraStream.getTracks().forEach(function (track) {
+
+                track.stop();
+
+            });
+
+            cameraStream = null;
+
+        }
+
+        video.srcObject = null;
+
+        cameraContainer.style.display = "none";
+
+    }
+
+
+    // ==========================================
+    // CAPTURE CAMERA FRAME
+    // ==========================================
+
+    function captureFrame() {
+
+        if (!video.videoWidth || !video.videoHeight) {
+
+            return null;
+
+        }
+
+        canvas.width = video.videoWidth;
+
+        canvas.height = video.videoHeight;
+
+        const context =
+            canvas.getContext("2d");
+
+        context.drawImage(
+            video,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+
+        return canvas.toDataURL("image/jpeg", 0.8);
+
+    }
+
+
+    // ==========================================
+    // SEND FRAME TO FLASK API
+    // ==========================================
+
+    async function predictSign() {
+
+        if (!isRunning) {
+            return;
+        }
+
+        // Prevent overlapping API requests
+        if (requestInProgress) {
+            return;
+        }
+
+        if (video.readyState < 2) {
+            return;
+        }
+
+        const imageData = captureFrame();
+
+        if (!imageData) {
+            return;
+        }
+
+        requestInProgress = true;
+
+
+        try {
+
+            const response = await fetch("/api/predict", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    image: imageData
+
+                })
+
+            });
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "API returned " + response.status
+                );
+
+            }
+
+
+            const data = await response.json();
+
+
+            console.log("Prediction response:", data);
+
+
+            processPrediction(data);
+
+
+        } catch (error) {
+
+            console.error("Prediction error:", error);
+
+            predictionDetails.textContent =
+                "Prediction API error: " + error.message;
+
+        } finally {
+
+            requestInProgress = false;
+
+        }
+
+    }
+
+
+    // ==========================================
+    // PREDICTION PROCESSING
+    // ==========================================
+
+    function processPrediction(data) {
+
+        if (!data.hand_detected) {
+
+            recognizedSign.textContent =
+                "No hand detected";
+
+            predictionDetails.textContent =
+                "Show your hand clearly in front of the camera.";
+
+            stablePrediction = "";
+
+            stableCount = 0;
+
+            handWasDetected = false;
+
+            lastAddedSign = "";
+
+            return;
+
+        }
+
+
+        handWasDetected = true;
+
+
+        let prediction = "";
+
+        let confidence = 0;
+
+        let predictionType = "";
+
+
+        // ======================================
+        // PHRASE MODEL
+        // ======================================
+
+        if (
+
+            data.phrase_prediction &&
+
+            data.phrase_frames >= 30 &&
+
+            data.phrase_confidence >=
+                PHRASE_CONFIDENCE_THRESHOLD
+
+        ) {
+
+            prediction =
+                data.phrase_prediction;
+
+            confidence =
+                data.phrase_confidence;
+
+            predictionType =
+                "Phrase";
+
+        }
+
+
+        // ======================================
+        // DYNAMIC MODEL
+        // ======================================
+
+        else if (
+
+            data.dynamic_prediction &&
+
+            data.sequence_frames >= 30 &&
+
+            data.dynamic_confidence >=
+                DYNAMIC_CONFIDENCE_THRESHOLD
+
+        ) {
+
+            prediction =
+                data.dynamic_prediction;
+
+            confidence =
+                data.dynamic_confidence;
+
+            predictionType =
+                "Dynamic sign";
+
+        }
+
+
+        // ======================================
+        // STATIC ALPHABET MODEL
+        // ======================================
+
+        else if (
+
+            data.static_prediction &&
+
+            data.static_confidence >=
+                STATIC_CONFIDENCE_THRESHOLD
+
+        ) {
+
+            prediction =
+                data.static_prediction;
+
+            confidence =
+                data.static_confidence;
+
+            predictionType =
+                "Alphabet";
+
+        }
+
+
+        // ======================================
+        // NO VALID PREDICTION
+        // ======================================
+
+        if (!prediction) {
+
+            recognizedSign.textContent =
+                "Analyzing...";
+
+            predictionDetails.textContent =
+                "Waiting for a confident prediction";
+
+            stablePrediction = "";
+
+            stableCount = 0;
+
+            return;
+
+        }
+
+
+        // ======================================
+        // DISPLAY PREDICTION
+        // ======================================
+
+        recognizedSign.textContent =
+            prediction;
+
+
+        predictionDetails.textContent =
+            predictionType +
+            " | Confidence: " +
+            confidence.toFixed(2) +
+            "%";
+
+
+        // ======================================
+        // STABILITY CHECK
+        // ======================================
+
+        if (prediction === stablePrediction) {
+
+            stableCount++;
+
+        } else {
+
+            stablePrediction = prediction;
+
+            stableCount = 1;
+
+        }
+
+
+        // ======================================
+        // ADD TO SENTENCE
+        // ======================================
+
+        if (
+
+            stableCount >= REQUIRED_STABLE_FRAMES &&
+
+            prediction !== lastAddedSign
+
+        ) {
+
+            addSign(prediction);
+
+            lastAddedSign = prediction;
+
+            stableCount = 0;
+
+
+            recognizedSign.textContent =
+                prediction + " ✓ Added";
+
+
+        }
+
+    }
+
+
+    // ==========================================
+    // START AI SENTENCE BUILDER
+    // ==========================================
+
+    async function startAIBuilder() {
+
+        if (isRunning) {
+            return;
+        }
+
+
+        const cameraStarted =
+            await startCamera();
+
+
+        if (!cameraStarted) {
+            return;
+        }
+
+
+        isRunning = true;
+
+        stablePrediction = "";
+
+        stableCount = 0;
+
+        lastAddedSign = "";
+
+        handWasDetected = false;
+
+
+        startButton.style.display =
+            "none";
+
+        stopButton.style.display =
+            "inline-block";
+
+
+        cameraStatus.textContent =
+            "AI Recognition Active";
+
+        cameraStatus.className =
+            "badge bg-success";
+
+
+        recognizedSign.textContent =
+            "Analyzing...";
+
+
+        // Wait for camera to initialize
+        setTimeout(function () {
+
+            if (isRunning) {
+
+                recognitionInterval =
+                    setInterval(predictSign, 300);
+
+            }
+
+        }, 1000);
+
+    }
+
+
+    // ==========================================
+    // STOP AI SENTENCE BUILDER
+    // ==========================================
+
+    function stopAIBuilder() {
+
+        isRunning = false;
+
+
+        if (recognitionInterval) {
+
+            clearInterval(recognitionInterval);
+
+            recognitionInterval = null;
+
+        }
+
+
+        stopCamera();
+
+
+        startButton.style.display =
+            "inline-block";
+
+        stopButton.style.display =
+            "none";
+
+
+        cameraStatus.textContent =
+            "Camera stopped";
+
+        cameraStatus.className =
+            "badge bg-secondary";
+
+
+        recognizedSign.textContent =
+            "Stopped";
+
+        predictionDetails.textContent =
+            "";
+
+
+        stablePrediction = "";
+
+        stableCount = 0;
+
+        lastAddedSign = "";
+
+        requestInProgress = false;
+
+    }
+
+
+    // ==========================================
+    // START / STOP BUTTONS
+    // ==========================================
+
+    startButton.addEventListener(
+        "click",
+        startAIBuilder
+    );
+
+
+    stopButton.addEventListener(
+        "click",
+        stopAIBuilder
+    );
+
+
+    // ==========================================
+    // INITIAL STATE
+    // ==========================================
+
+    updateSentence();
+
+
+});
+
+</script>
+
+{% endblock %}
