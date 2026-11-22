@@ -449,6 +449,10 @@ def sentence_builder():
 
     return render_template("sentence_builder.html")
 
+@app.route("/learning-assistant")
+def learning_assistant():
+    return render_template("learning_assistant.html")
+
 
 # ==================================================
 # SPEECH TO TEXT

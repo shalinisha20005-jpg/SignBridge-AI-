@@ -1,20 +1,33 @@
-
 import cv2
 import mediapipe as mp
 import numpy as np
 import os
-import time
 
-# Configuration
+# ==================================================
+# CONFIGURATION
+# ==================================================
+
 SEQUENCE_LENGTH = 30
 SEQUENCES_PER_SIGN = 100
-SIGNS = ["J", "Z"]
+
+# Existing signs + new signs
+SIGNS = [
+    "J",
+    "Z",
+    "HELLO",
+    "THANK_YOU",
+    "PLEASE",
+    "SORRY"
+]
 
 DATA_PATH = "data/dynamic"
 
 os.makedirs(DATA_PATH, exist_ok=True)
 
-# MediaPipe setup
+# ==================================================
+# MEDIAPIPE SETUP
+# ==================================================
+
 mp_hands = mp.solutions.hands
 mp_draw = mp.solutions.drawing_utils
 
@@ -25,59 +38,129 @@ hands = mp_hands.Hands(
     min_tracking_confidence=0.7
 )
 
+# ==================================================
+# LANDMARK EXTRACTION
+# ==================================================
 
 def extract_landmarks(hand_landmarks):
-    """Extract 63 wrist-relative hand landmark features."""
 
     wrist = hand_landmarks.landmark[0]
+
     landmarks = []
 
     for point in hand_landmarks.landmark:
+
         landmarks.extend([
             point.x - wrist.x,
             point.y - wrist.y,
             point.z - wrist.z
         ])
 
-    landmarks = np.array(landmarks, dtype=np.float32)
+    landmarks = np.array(
+        landmarks,
+        dtype=np.float32
+    )
 
-    scale = max(np.max(np.abs(landmarks)), 1e-6)
+    scale = max(
+        np.max(np.abs(landmarks)),
+        1e-6
+    )
+
     landmarks = landmarks / scale
 
     return landmarks
 
 
-camera = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
+# ==================================================
+# CAMERA SETUP
+# ==================================================
+
+camera = cv2.VideoCapture(
+    0,
+    cv2.CAP_AVFOUNDATION
+)
 
 if not camera.isOpened():
+
     print("Camera could not be opened.")
+
     hands.close()
+
     raise SystemExit
 
-print("\nSIGNBRIDGE AI - DYNAMIC DATA COLLECTOR")
-print("--------------------------------------")
-print("Signs:", SIGNS)
-print("Press SPACE to start collecting a sequence.")
-print("Press Q to quit.")
+
+# ==================================================
+# INSTRUCTIONS
+# ==================================================
+
+print("\n======================================")
+print("SIGNBRIDGE AI - DYNAMIC DATA COLLECTOR")
+print("======================================")
+
+print("\nSigns to collect:")
+print(SIGNS)
+
+print("\nInstructions:")
+print("1. Show the correct sign.")
+print("2. Wait until your hand is detected.")
+print("3. Press SPACE to record.")
+print("4. Perform the sign naturally.")
+print("5. Wait until 30 frames are collected.")
+print("6. Press Q to quit.")
+
+# ==================================================
+# DATA COLLECTION
+# ==================================================
 
 try:
+
     for sign in SIGNS:
 
-        sign_path = os.path.join(DATA_PATH, sign)
-        os.makedirs(sign_path, exist_ok=True)
+        sign_path = os.path.join(
+            DATA_PATH,
+            sign
+        )
 
-        existing = len([
-            name for name in os.listdir(sign_path)
-            if name.endswith(".npy")
-        ])
+        os.makedirs(
+            sign_path,
+            exist_ok=True
+        )
 
-        print(f"\nCollecting sign: {sign}")
+        existing_files = [
+            file for file in os.listdir(sign_path)
+            if file.endswith(".npy")
+        ]
 
-        for sequence_number in range(
-            existing, SEQUENCES_PER_SIGN
-        ):
+        # Count existing sequences
+        existing_count = len(existing_files)
+
+        if existing_count >= SEQUENCES_PER_SIGN:
+
+            print(
+                f"\n{sign}: Dataset already complete "
+                f"({existing_count} sequences). Skipping."
+            )
+
+            continue
+
+        print("\n--------------------------------------")
+        print(f"Collecting sign: {sign}")
+        print(
+            f"Existing sequences: {existing_count}"
+        )
+        print(
+            f"Remaining: "
+            f"{SEQUENCES_PER_SIGN - existing_count}"
+        )
+        print("--------------------------------------")
+
+        # Continue from existing sequence count
+        sequence_number = existing_count
+
+        while sequence_number < SEQUENCES_PER_SIGN:
 
             frames = []
+
             recording = False
 
             while True:
@@ -85,24 +168,34 @@ try:
                 success, frame = camera.read()
 
                 if not success:
+
                     print("Camera frame error.")
+
                     break
 
-                # Match the mirrored camera view used in alphabet collection
+                # Mirror camera
                 frame = cv2.flip(frame, 1)
 
                 rgb = cv2.cvtColor(
-                    frame, cv2.COLOR_BGR2RGB
+                    frame,
+                    cv2.COLOR_BGR2RGB
                 )
 
                 results = hands.process(rgb)
 
                 detected = False
 
+                # ----------------------------------
+                # HAND DETECTION
+                # ----------------------------------
+
                 if results.multi_hand_landmarks:
+
                     detected = True
 
-                    hand = results.multi_hand_landmarks[0]
+                    hand = (
+                        results.multi_hand_landmarks[0]
+                    )
 
                     mp_draw.draw_landmarks(
                         frame,
@@ -110,10 +203,16 @@ try:
                         mp_hands.HAND_CONNECTIONS
                     )
 
+                    # Collect landmarks
                     if recording:
+
                         frames.append(
                             extract_landmarks(hand)
                         )
+
+                # ----------------------------------
+                # DISPLAY INFORMATION
+                # ----------------------------------
 
                 cv2.putText(
                     frame,
@@ -127,7 +226,9 @@ try:
 
                 cv2.putText(
                     frame,
-                    f"Sequence: {sequence_number + 1}/{SEQUENCES_PER_SIGN}",
+                    f"Sequence: "
+                    f"{sequence_number + 1}/"
+                    f"{SEQUENCES_PER_SIGN}",
                     (20, 80),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.7,
@@ -135,14 +236,31 @@ try:
                     2
                 )
 
+                # ----------------------------------
+                # STATUS MESSAGE
+                # ----------------------------------
+
                 if not recording:
-                    message = (
-                        "Hand detected - SPACE to record"
-                        if detected else "Show your hand"
-                    )
+
+                    if detected:
+
+                        message = (
+                            "Hand detected - "
+                            "Press SPACE to record"
+                        )
+
+                    else:
+
+                        message = (
+                            "Show your hand"
+                        )
+
                 else:
+
                     message = (
-                        f"Recording: {len(frames)}/{SEQUENCE_LENGTH}"
+                        f"Recording: "
+                        f"{len(frames)}/"
+                        f"{SEQUENCE_LENGTH}"
                     )
 
                 cv2.putText(
@@ -155,21 +273,48 @@ try:
                     2
                 )
 
+                # ----------------------------------
+                # DISPLAY CAMERA
+                # ----------------------------------
+
                 cv2.imshow(
-                    "SignBridge AI - Dynamic Collection",
+                    "SignBridge AI - "
+                    "Dynamic Collection",
                     frame
                 )
 
                 key = cv2.waitKey(1) & 0xFF
 
+                # Quit
                 if key == ord("q"):
+
                     raise KeyboardInterrupt
 
-                if key == 32 and not recording and detected:
+                # Start recording
+                if (
+                    key == 32
+                    and not recording
+                    and detected
+                ):
+
                     frames = []
+
                     recording = True
 
-                if recording and len(frames) >= SEQUENCE_LENGTH:
+                    print(
+                        f"Recording {sign}: "
+                        f"{sequence_number + 1}"
+                    )
+
+                # ----------------------------------
+                # SAVE SEQUENCE
+                # ----------------------------------
+
+                if (
+                    recording
+                    and len(frames)
+                    >= SEQUENCE_LENGTH
+                ):
 
                     sequence = np.array(
                         frames[:SEQUENCE_LENGTH],
@@ -181,26 +326,44 @@ try:
                         f"{sequence_number}.npy"
                     )
 
-                    np.save(filename, sequence)
+                    np.save(
+                        filename,
+                        sequence
+                    )
 
                     print(
                         f"Saved {sign} sequence "
-                        f"{sequence_number + 1}"
+                        f"{sequence_number + 1}/"
+                        f"{SEQUENCES_PER_SIGN}"
                     )
+
+                    sequence_number += 1
 
                     break
 
             if not success:
+
                 break
 
-        print(f"Completed sign: {sign}")
+        print(
+            f"\nCompleted sign: {sign}"
+        )
+
 
 except KeyboardInterrupt:
-    print("\nCollection stopped.")
+
+    print("\nCollection stopped by user.")
+
 
 finally:
+
     camera.release()
+
     hands.close()
+
     cv2.destroyAllWindows()
 
-print("\nDynamic dataset collection finished.")
+
+print("\n======================================")
+print("DATA COLLECTION FINISHED")
+print("======================================")

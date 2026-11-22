@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,6 +36,7 @@
             flex-direction: column;
             position: fixed;
             height: 100vh;
+            overflow-y: auto;
         }
 
         .brand {
@@ -123,7 +123,7 @@
             line-height: 1.6;
         }
 
-        /* MAIN */
+        /* MAIN CONTENT */
 
         .main-content {
             margin-left: 245px;
@@ -143,6 +143,7 @@
         .page-header p {
             color: #a0a0bc;
             font-size: 15px;
+            line-height: 1.6;
         }
 
         .recognition-card {
@@ -158,6 +159,8 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
         .card-header h2 {
@@ -172,6 +175,8 @@
         .camera-status.active {
             color: #70e4a1;
         }
+
+        /* CAMERA */
 
         .camera-container {
             background: #050610;
@@ -208,7 +213,11 @@
 
         .camera-placeholder p {
             font-size: 14px;
+            text-align: center;
+            padding: 10px;
         }
+
+        /* BUTTONS */
 
         .controls {
             display: flex;
@@ -270,10 +279,14 @@
         }
 
         .prediction-sign {
-            font-size: 90px;
+            font-size: 75px;
             font-weight: 800;
             color: #c4b5fd;
             min-height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            word-break: break-word;
         }
 
         .confidence-label {
@@ -316,6 +329,7 @@
             margin-bottom: 15px;
             color: #c4c4df;
             font-size: 14px;
+            gap: 10px;
         }
 
         .sequence-bar-container {
@@ -333,21 +347,48 @@
             transition: width 0.3s;
         }
 
-        .sequence-message {
-            color: #9292b3;
-            font-size: 13px;
-            margin-top: 12px;
-        }
-
+        .sequence-message,
         .prediction-message {
             color: #9292b3;
             font-size: 13px;
-            margin-top: 15px;
+            margin-top: 12px;
+            line-height: 1.6;
         }
 
         .error-message {
             color: #ff8585;
             margin-top: 15px;
+            font-size: 13px;
+        }
+
+        /* SUPPORTED SIGNS */
+
+        .supported-signs {
+            margin-top: 25px;
+            background: #11142b;
+            border: 1px solid #292f55;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .supported-signs h3 {
+            font-size: 15px;
+            margin-bottom: 15px;
+            color: #c4b5fd;
+        }
+
+        .sign-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .sign-chip {
+            background: #252143;
+            border: 1px solid #51417b;
+            border-radius: 20px;
+            padding: 8px 15px;
+            color: #d8ccff;
             font-size: 13px;
         }
 
@@ -398,8 +439,13 @@
             }
 
             .prediction-sign {
-                font-size: 75px;
+                font-size: 50px;
             }
+
+            .card-header h2 {
+                font-size: 17px;
+            }
+
         }
     </style>
 </head>
@@ -417,6 +463,7 @@
             <span class="brand-icon">🤟</span>
 
             <div class="brand-text">
+
                 <div class="brand-name">
                     SignBridge <span>AI</span>
                 </div>
@@ -424,6 +471,7 @@
                 <div class="brand-subtitle">
                     INTELLIGENT SIGN LANGUAGE PLATFORM
                 </div>
+
             </div>
 
         </div>
@@ -476,7 +524,7 @@
 
         <div class="menu-title">MORE</div>
 
-        <a href="#" class="nav-link">
+        <a href="/learning-assistant" class="nav-link">
             <span class="nav-icon">🧠</span>
             <span class="nav-text">Learning Assistant</span>
         </a>
@@ -533,20 +581,33 @@
             </div>
 
 
+            <!-- CAMERA -->
+
             <div class="camera-container">
 
-                <video id="camera-video" autoplay playsinline></video>
+                <video
+                    id="camera-video"
+                    autoplay
+                    playsinline
+                ></video>
 
-                <div class="camera-placeholder" id="camera-placeholder">
+                <div
+                    class="camera-placeholder"
+                    id="camera-placeholder"
+                >
 
                     <span>📷</span>
 
-                    <p>Start the camera and perform a dynamic sign</p>
+                    <p>
+                        Start the camera and perform a dynamic sign
+                    </p>
 
                 </div>
 
             </div>
 
+
+            <!-- CAMERA CONTROLS -->
 
             <div class="controls">
 
@@ -568,10 +629,13 @@
             </div>
 
 
-            <div id="error-message" class="error-message"></div>
+            <div
+                id="error-message"
+                class="error-message"
+            ></div>
 
 
-            <!-- DYNAMIC PREDICTION -->
+            <!-- PREDICTION -->
 
             <div class="prediction-card">
 
@@ -579,11 +643,17 @@
                     LSTM - DYNAMIC RECOGNITION
                 </div>
 
-                <div class="prediction-sign" id="dynamic-prediction">
+                <div
+                    class="prediction-sign"
+                    id="dynamic-prediction"
+                >
                     —
                 </div>
 
-                <div class="confidence-label" id="dynamic-confidence">
+                <div
+                    class="confidence-label"
+                    id="dynamic-confidence"
+                >
                     Confidence: 0%
                 </div>
 
@@ -596,8 +666,11 @@
 
                 </div>
 
-                <div class="prediction-message" id="prediction-message">
-                    Perform a dynamic sign such as J or Z.
+                <div
+                    class="prediction-message"
+                    id="prediction-message"
+                >
+                    Perform a dynamic sign.
                 </div>
 
             </div>
@@ -626,8 +699,36 @@
 
                 </div>
 
-                <div class="sequence-message" id="sequence-message">
-                    Waiting for hand movement...
+                <div
+                    class="sequence-message"
+                    id="sequence-message"
+                >
+                    Waiting for hand detection...
+                </div>
+
+            </div>
+
+
+            <!-- SUPPORTED SIGNS -->
+
+            <div class="supported-signs">
+
+                <h3>Supported Dynamic Signs</h3>
+
+                <div class="sign-list">
+
+                    <span class="sign-chip">HELLO</span>
+
+                    <span class="sign-chip">THANK YOU</span>
+
+                    <span class="sign-chip">PLEASE</span>
+
+                    <span class="sign-chip">SORRY</span>
+
+                    <span class="sign-chip">J</span>
+
+                    <span class="sign-chip">Z</span>
+
                 </div>
 
             </div>
@@ -641,6 +742,10 @@
 
 <script>
 
+    // ==========================================
+    // ELEMENTS
+    // ==========================================
+
     const video = document.getElementById("camera-video");
 
     const startButton = document.getElementById("start-camera");
@@ -651,22 +756,34 @@
 
     const cameraPlaceholder = document.getElementById("camera-placeholder");
 
-    const predictionElement = document.getElementById("dynamic-prediction");
+    const predictionElement =
+        document.getElementById("dynamic-prediction");
 
-    const confidenceElement = document.getElementById("dynamic-confidence");
+    const confidenceElement =
+        document.getElementById("dynamic-confidence");
 
-    const confidenceBar = document.getElementById("confidence-bar");
+    const confidenceBar =
+        document.getElementById("confidence-bar");
 
-    const predictionMessage = document.getElementById("prediction-message");
+    const predictionMessage =
+        document.getElementById("prediction-message");
 
-    const sequenceCount = document.getElementById("sequence-count");
+    const sequenceCount =
+        document.getElementById("sequence-count");
 
-    const sequenceBar = document.getElementById("sequence-bar");
+    const sequenceBar =
+        document.getElementById("sequence-bar");
 
-    const sequenceMessage = document.getElementById("sequence-message");
+    const sequenceMessage =
+        document.getElementById("sequence-message");
 
-    const errorMessage = document.getElementById("error-message");
+    const errorMessage =
+        document.getElementById("error-message");
 
+
+    // ==========================================
+    // VARIABLES
+    // ==========================================
 
     let cameraStream = null;
 
@@ -674,8 +791,12 @@
 
     let isCameraRunning = false;
 
+    let predictionInProgress = false;
 
+
+    // ==========================================
     // START CAMERA
+    // ==========================================
 
     async function startCamera() {
 
@@ -683,29 +804,61 @@
 
             errorMessage.textContent = "";
 
-            await fetch("/api/reset-dynamic", {
-                method: "POST"
-            });
+            predictionElement.textContent = "—";
 
-            cameraStream = await navigator.mediaDevices.getUserMedia({
+            confidenceElement.textContent =
+                "Confidence: Waiting";
 
-                video: {
-                    width: 640,
-                    height: 480,
-                    facingMode: "user"
-                },
+            confidenceBar.style.width = "0%";
 
-                audio: false
+            sequenceCount.textContent =
+                "0 / 30 frames";
 
-            });
+            sequenceBar.style.width = "0%";
+
+            sequenceMessage.textContent =
+                "Initializing camera...";
+
+
+            // Reset backend sequence
+
+            await fetch(
+                "/api/reset-dynamic",
+                {
+                    method: "POST"
+                }
+            );
+
+
+            // Access camera
+
+            cameraStream =
+                await navigator.mediaDevices.getUserMedia({
+
+                    video: {
+                        width: 640,
+                        height: 480,
+                        facingMode: "user"
+                    },
+
+                    audio: false
+
+                });
+
 
             video.srcObject = cameraStream;
 
             await video.play();
 
+
+            // Display camera
+
             video.style.display = "block";
 
             cameraPlaceholder.style.display = "none";
+
+
+            // Update UI
 
             isCameraRunning = true;
 
@@ -713,20 +866,26 @@
 
             stopButton.disabled = false;
 
-            cameraStatus.textContent = "● CAMERA ACTIVE";
+            cameraStatus.textContent =
+                "● CAMERA ACTIVE";
 
             cameraStatus.classList.add("active");
 
+
             predictionMessage.textContent =
-                "Perform a dynamic sign clearly.";
+                "Perform one of the supported dynamic signs.";
 
             sequenceMessage.textContent =
-                "Collecting movement frames...";
+                "Detecting hand and collecting frames...";
+
+
+            // Start prediction loop
 
             predictionInterval = setInterval(
                 predictDynamicSign,
                 300
             );
+
 
         }
 
@@ -737,16 +896,23 @@
             errorMessage.textContent =
                 "Camera access failed. Please allow camera permission.";
 
+            stopCamera();
+
         }
 
     }
 
 
+    // ==========================================
     // STOP CAMERA
+    // ==========================================
 
     function stopCamera() {
 
         isCameraRunning = false;
+
+
+        // Stop prediction loop
 
         if (predictionInterval) {
 
@@ -755,6 +921,9 @@
             predictionInterval = null;
 
         }
+
+
+        // Stop camera stream
 
         if (cameraStream) {
 
@@ -766,44 +935,66 @@
 
         }
 
+
         video.srcObject = null;
 
         video.style.display = "none";
 
         cameraPlaceholder.style.display = "flex";
 
+
+        // Update buttons
+
         startButton.disabled = false;
 
         stopButton.disabled = true;
 
-        cameraStatus.textContent = "● CAMERA OFF";
+
+        // Camera status
+
+        cameraStatus.textContent =
+            "● CAMERA OFF";
 
         cameraStatus.classList.remove("active");
 
+
+        // Reset prediction
+
         predictionElement.textContent = "—";
 
-        confidenceElement.textContent = "Confidence: 0%";
+        confidenceElement.textContent =
+            "Confidence: 0%";
 
         confidenceBar.style.width = "0%";
 
-        sequenceCount.textContent = "0 / 30 frames";
+
+        // Reset progress
+
+        sequenceCount.textContent =
+            "0 / 30 frames";
 
         sequenceBar.style.width = "0%";
 
         sequenceMessage.textContent =
-            "Waiting for hand movement...";
+            "Waiting for hand detection...";
 
         predictionMessage.textContent =
-            "Perform a dynamic sign such as J or Z.";
+            "Perform a dynamic sign.";
 
     }
 
 
-    // PREDICT DYNAMIC SIGN
+    // ==========================================
+    // DYNAMIC PREDICTION
+    // ==========================================
 
     async function predictDynamicSign() {
 
+        // Prevent overlapping requests
+
         if (!isCameraRunning) return;
+
+        if (predictionInProgress) return;
 
         if (
             video.readyState < 2 ||
@@ -812,25 +1003,40 @@
             return;
         }
 
-        const canvas = document.createElement("canvas");
 
-        canvas.width = video.videoWidth;
+        predictionInProgress = true;
 
-        canvas.height = video.videoHeight;
-
-        const context = canvas.getContext("2d");
-
-        context.drawImage(
-            video,
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
-
-        const imageData = canvas.toDataURL("image/jpeg");
 
         try {
+
+            // ======================================
+            // CAPTURE CAMERA FRAME
+            // ======================================
+
+            const canvas = document.createElement("canvas");
+
+            canvas.width = video.videoWidth;
+
+            canvas.height = video.videoHeight;
+
+            const context = canvas.getContext("2d");
+
+            context.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+
+            const imageData =
+                canvas.toDataURL("image/jpeg");
+
+
+            // ======================================
+            // SEND FRAME TO FLASK BACKEND
+            // ======================================
 
             const response = await fetch(
                 "/api/predict-dynamic",
@@ -847,7 +1053,13 @@
                 }
             );
 
+
             const data = await response.json();
+
+
+            // ======================================
+            // ERROR CHECKING
+            // ======================================
 
             if (!response.ok) {
 
@@ -857,7 +1069,10 @@
 
             }
 
+
+            // ======================================
             // HAND DETECTION
+            // ======================================
 
             if (!data.hand_detected) {
 
@@ -868,92 +1083,206 @@
 
                 confidenceBar.style.width = "0%";
 
+
                 sequenceCount.textContent =
                     "0 / 30 frames";
 
                 sequenceBar.style.width = "0%";
 
+
                 sequenceMessage.textContent =
                     "No hand detected.";
 
+
                 predictionMessage.textContent =
                     "Place your hand clearly in the camera.";
+
 
                 return;
 
             }
 
+
+            // ======================================
             // SEQUENCE PROGRESS
+            // ======================================
 
-            const frames = data.sequence_frames || 0;
+            const frames =
+                data.sequence_frames || 0;
 
-            const progress = (frames / 30) * 100;
+
+            const progress =
+                Math.min(
+                    (frames / 30) * 100,
+                    100
+                );
+
 
             sequenceCount.textContent =
                 frames + " / 30 frames";
 
+
             sequenceBar.style.width =
                 progress + "%";
+
+
+            // ======================================
+            // COLLECTING FRAMES
+            // ======================================
 
             if (frames < 30) {
 
                 sequenceMessage.textContent =
                     "Collecting sequence frames...";
 
+
                 predictionElement.textContent =
                     "⏳";
+
 
                 confidenceElement.textContent =
                     "Confidence: Waiting";
 
-                confidenceBar.style.width = "0%";
+
+                confidenceBar.style.width =
+                    "0%";
+
 
                 predictionMessage.textContent =
                     "Keep your hand visible while the model collects frames.";
+
+
+                return;
+
+            }
+
+
+            // ======================================
+            // MODEL PREDICTION
+            // ======================================
+
+            /*
+                IMPORTANT:
+
+                The Flask endpoint /api/predict-dynamic
+                returns these fields:
+
+                data.prediction
+                data.confidence
+                data.sequence_frames
+
+                It does NOT return:
+
+                data.dynamic_prediction
+                data.dynamic_confidence
+            */
+
+
+            const prediction =
+                data.prediction;
+
+
+            const confidence =
+                Number(data.confidence || 0);
+
+
+            // ======================================
+            // DISPLAY PREDICTION
+            // ======================================
+
+            if (
+                prediction &&
+                prediction !== "Collecting frames..."
+            ) {
+
+                predictionElement.textContent =
+                    prediction;
+
+
+                confidenceElement.textContent =
+                    "Confidence: " +
+                    confidence.toFixed(2) +
+                    "%";
+
+
+                confidenceBar.style.width =
+                    Math.min(confidence, 100) +
+                    "%";
+
+
+                sequenceMessage.textContent =
+                    "Sequence collected successfully!";
+
+
+                predictionMessage.textContent =
+                    "Recognized sign: " +
+                    prediction;
 
             }
 
             else {
 
                 predictionElement.textContent =
-                    data.dynamic_prediction;
+                    "⏳";
+
 
                 confidenceElement.textContent =
-                    "Confidence: " +
-                    data.dynamic_confidence +
-                    "%";
+                    "Confidence: Waiting";
+
 
                 confidenceBar.style.width =
-                    data.dynamic_confidence + "%";
+                    "0%";
 
-                sequenceMessage.textContent =
-                    "Sequence collected successfully!";
 
                 predictionMessage.textContent =
-                    "Dynamic sign recognized.";
+                    "Model is processing the sequence.";
 
             }
 
         }
 
+
+        // ==========================================
+        // ERROR HANDLING
+        // ==========================================
+
         catch (error) {
 
-            console.error("Prediction error:", error);
+            console.error(
+                "Dynamic prediction error:",
+                error
+            );
+
 
             predictionMessage.textContent =
-                "Prediction error: " + error.message;
+                "Prediction error: " +
+                error.message;
+
+        }
+
+
+        // ==========================================
+        // ALWAYS RELEASE REQUEST LOCK
+        // ==========================================
+
+        finally {
+
+            predictionInProgress = false;
 
         }
 
     }
 
 
+    // ==========================================
     // BUTTON EVENTS
+    // ==========================================
 
     startButton.addEventListener(
         "click",
         startCamera
     );
+
 
     stopButton.addEventListener(
         "click",
@@ -961,7 +1290,9 @@
     );
 
 
+    // ==========================================
     // CLEANUP
+    // ==========================================
 
     window.addEventListener(
         "beforeunload",

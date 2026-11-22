@@ -1,0 +1,2017 @@
+{% extends "base.html" %}
+
+{% block title %}Learning Assistant | SignBridge AI{% endblock %}
+
+{% block content %}
+
+<style>
+
+.learning-container {
+    padding: 25px;
+}
+
+.learning-header {
+    margin-bottom: 30px;
+}
+
+.learning-header h1 {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+.learning-header p {
+    color: #888;
+}
+
+.learning-hero {
+    padding: 30px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #6c63ff, #a855f7);
+    color: white;
+    margin-bottom: 30px;
+}
+
+.learning-hero h2 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.learning-hero p {
+    opacity: 0.9;
+}
+
+.learning-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.learning-card {
+    background: var(--card-bg, white);
+    border: 1px solid rgba(128,128,128,0.2);
+    border-radius: 18px;
+    padding: 25px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.learning-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(108,99,255,0.15);
+}
+
+.learning-card .icon {
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+
+.learning-card h3 {
+    margin-bottom: 10px;
+}
+
+.learning-card p {
+    color: #888;
+    font-size: 14px;
+}
+
+.learning-section {
+    margin-top: 35px;
+}
+
+.alphabet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.alphabet-card {
+    padding: 20px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(128,128,128,0.2);
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+    background: var(--card-bg, white);
+}
+
+.alphabet-card:hover {
+    background: #6c63ff;
+    color: white;
+    transform: scale(1.05);
+}
+
+.alphabet-card.active {
+    background: #6c63ff;
+    color: white;
+}
+
+.alphabet-card h2 {
+    font-size: 28px;
+    margin: 0;
+}
+
+.alphabet-card small {
+    display: block;
+    margin-top: 5px;
+    opacity: 0.7;
+}
+
+.learning-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    margin-top: 25px;
+}
+
+.learning-panel {
+    border: 1px solid rgba(128,128,128,0.2);
+    border-radius: 18px;
+    padding: 25px;
+}
+
+.selected-letter {
+    font-size: 100px;
+    text-align: center;
+    color: #6c63ff;
+    font-weight: bold;
+}
+
+.selected-info {
+    text-align: center;
+}
+
+.practice-video {
+    width: 100%;
+    max-width: 500px;
+    border-radius: 15px;
+    border: 2px solid #6c63ff;
+}
+
+.practice-result {
+    margin-top: 15px;
+    padding: 15px;
+    border-radius: 12px;
+    background: rgba(108,99,255,0.1);
+}
+
+.word-category {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.word-button {
+    padding: 12px 20px;
+    border: 1px solid rgba(128,128,128,0.3);
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.word-button:hover {
+    background: #6c63ff;
+    color: white;
+}
+
+.hidden {
+    display: none !important;
+}
+
+@media(max-width:768px) {
+
+    .learning-content {
+        grid-template-columns: 1fr;
+    }
+
+    .learning-container {
+        padding: 15px;
+    }
+
+}
+
+</style>
+
+
+<div class="learning-container">
+
+    <!-- HEADER -->
+
+    <div class="learning-header">
+
+        <h1>🎓 ISL Learning Assistant</h1>
+
+        <p>
+            Learn Indian Sign Language step by step with AI-powered practice.
+        </p>
+
+    </div>
+
+
+    <!-- HERO -->
+
+    <div class="learning-hero">
+
+        <h2>Learn Sign Language 🤟</h2>
+
+        <p>
+            Start learning alphabets, common words, and useful phrases.
+            Practice using your camera and test your skills with AI.
+        </p>
+
+    </div>
+
+
+    <!-- LEARNING CARDS -->
+
+    <div class="learning-grid">
+
+        <div class="learning-card"
+             onclick="showSection('alphabet-section')">
+
+            <div class="icon">🔤</div>
+
+            <h3>Alphabet Learning</h3>
+
+            <p>
+                Learn the Indian Sign Language alphabet from A to Z.
+            </p>
+
+        </div>
+
+
+        <div class="learning-card"
+             onclick="showSection('words-section')">
+
+            <div class="icon">📚</div>
+
+            <h3>Word Learning</h3>
+
+            <p>
+                Learn commonly used everyday signs.
+            </p>
+
+        </div>
+
+
+        <div class="learning-card"
+             onclick="showSection('phrases-section')">
+
+            <div class="icon">💬</div>
+
+            <h3>Phrase Learning</h3>
+
+            <p>
+                Practice useful phrases for communication.
+            </p>
+
+        </div>
+
+
+        <div class="learning-card"
+             onclick="showSection('practice-section')">
+
+            <div class="icon">🎯</div>
+
+            <h3>AI Practice</h3>
+
+            <p>
+                Perform signs and test your recognition skills.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- ALPHABET LEARNING -->
+
+    <section id="alphabet-section"
+             class="learning-section">
+
+        <h2>🔤 Learn Alphabets</h2>
+
+        <p>
+            Select an alphabet to learn and practice.
+        </p>
+
+
+        <div class="alphabet-grid" id="alphabet-grid">
+
+        </div>
+
+
+        <div class="learning-content">
+
+            <!-- LETTER INFORMATION -->
+
+            <div class="learning-panel">
+
+                <h3>Selected Alphabet</h3>
+
+                <div class="selected-letter"
+                     id="selected-letter">
+                    A
+                </div>
+
+                <div class="selected-info">
+
+                    <h3 id="letter-name">
+                        Alphabet A
+                    </h3>
+
+                    <p id="letter-description">
+                        Select a letter to begin learning.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- PRACTICE -->
+
+            <div class="learning-panel">
+
+                <h3>🎯 Practice This Letter</h3>
+
+                <p>
+                    Show the selected sign to the camera
+                    and let AI check your prediction.
+                </p>
+
+                <button class="btn btn-primary"
+                        id="start-letter-practice">
+                    Start Camera Practice
+                </button>
+
+                <button class="btn btn-danger hidden"
+                        id="stop-letter-practice">
+                    Stop Camera
+                </button>
+
+
+                <div id="letter-camera-container"
+                     class="hidden"
+                     style="margin-top:20px;">
+
+                    <video id="letter-video"
+                           autoplay
+                           playsinline
+                           style="width:100%;max-width:500px;border-radius:15px;">
+                    </video>
+
+                    <canvas id="letter-canvas"
+                            class="hidden">
+                    </canvas>
+
+                </div>
+
+
+                <div class="practice-result"
+                     id="letter-result">
+
+                    Prediction:
+                    <b id="letter-prediction">
+                        Waiting...
+                    </b>
+
+                    <br><br>
+
+                    Expected:
+                    <b id="expected-letter">
+                        A
+                    </b>
+
+                    <br><br>
+
+                    Result:
+                    <b id="letter-feedback">
+                        Not started
+                    </b>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- WORD LEARNING -->
+
+    <section id="words-section"
+             class="learning-section hidden">
+
+        <h2>📚 Common Words</h2>
+
+        <p>
+            Practice common words used in daily communication.
+        </p>
+
+
+        <div class="word-category">
+
+            <button class="word-button"
+                    onclick="selectWord('Hello')">
+                Hello
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('Thank You')">
+                Thank You
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('Help')">
+                Help
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('Water')">
+                Water
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('Food')">
+                Food
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('Yes')">
+                Yes
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('No')">
+                No
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('Sorry')">
+                Sorry
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('Please')">
+                Please
+            </button>
+
+            <button class="word-button"
+                    onclick="selectWord('Friend')">
+                Friend
+            </button>
+
+        </div>
+
+
+        <!-- WORD PRACTICE -->
+
+        <div class="learning-panel"
+             style="margin-top:25px;">
+
+            <h3>Selected Word</h3>
+
+            <div id="selected-word"
+                 style="font-size:35px;color:#6c63ff;font-weight:bold;">
+                Select a word
+            </div>
+
+            <p id="word-description">
+                Select a word from above to practice.
+            </p>
+
+            <hr style="margin:20px 0;">
+
+            <h3>🎯 Practice Word</h3>
+
+            <button class="btn btn-primary"
+                    id="start-word-practice">
+                Start Camera Practice
+            </button>
+
+            <button class="btn btn-danger hidden"
+                    id="stop-word-practice">
+                Stop Camera
+            </button>
+
+
+            <div id="word-camera-container"
+                 class="hidden"
+                 style="margin-top:20px;">
+
+                <video id="word-video"
+                       autoplay
+                       playsinline
+                       style="width:100%;max-width:500px;border-radius:15px;">
+                </video>
+
+                <canvas id="word-canvas"
+                        class="hidden">
+                </canvas>
+
+            </div>
+
+
+            <div class="practice-result"
+                 style="margin-top:15px;">
+
+                <h3>AI Prediction</h3>
+
+                <div>
+                    Expected:
+                    <b id="expected-word">---</b>
+                </div>
+
+                <div style="margin-top:10px;">
+                    Prediction:
+                    <b id="word-prediction">Waiting...</b>
+                </div>
+
+                <div style="margin-top:10px;">
+                    Confidence:
+                    <b id="word-confidence">---</b>
+                </div>
+
+                <div style="margin-top:10px;">
+                    Result:
+                    <b id="word-feedback">Not started</b>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- PHRASE LEARNING -->
+
+    <section id="phrases-section"
+             class="learning-section hidden">
+
+        <h2>💬 Common Phrases</h2>
+
+        <p>
+            Learn useful phrases for everyday communication.
+        </p>
+
+
+        <div class="word-category">
+
+            <button class="word-button"
+                    onclick="selectPhrase('How are you?')">
+                How are you?
+            </button>
+
+            <button class="word-button"
+                    onclick="selectPhrase('What is your name?')">
+                What is your name?
+            </button>
+
+            <button class="word-button"
+                    onclick="selectPhrase('My name is...')">
+                My name is...
+            </button>
+
+            <button class="word-button"
+                    onclick="selectPhrase('I need help')">
+                I need help
+            </button>
+
+            <button class="word-button"
+                    onclick="selectPhrase('Good morning')">
+                Good morning
+            </button>
+
+            <button class="word-button"
+                    onclick="selectPhrase('Good evening')">
+                Good evening
+            </button>
+
+            <button class="word-button"
+                    onclick="selectPhrase('Nice to meet you')">
+                Nice to meet you
+            </button>
+
+            <button class="word-button"
+                    onclick="selectPhrase('Where are you going?')">
+                Where are you going?
+            </button>
+
+        </div>
+
+
+        <!-- PHRASE PRACTICE -->
+
+        <div class="learning-panel"
+             style="margin-top:25px;">
+
+            <h3>Selected Phrase</h3>
+
+            <div id="selected-phrase"
+                 style="font-size:25px;color:#6c63ff;font-weight:bold;">
+                Select a phrase
+            </div>
+
+            <p id="phrase-description">
+                Select a phrase to practice.
+            </p>
+
+            <hr style="margin:20px 0;">
+
+            <h3>🎯 Practice Phrase</h3>
+
+            <button class="btn btn-primary"
+                    id="start-phrase-practice">
+                Start Camera Practice
+            </button>
+
+            <button class="btn btn-danger hidden"
+                    id="stop-phrase-practice">
+                Stop Camera
+            </button>
+
+
+            <div id="phrase-camera-container"
+                 class="hidden"
+                 style="margin-top:20px;">
+
+                <video id="phrase-video"
+                       autoplay
+                       playsinline
+                       style="width:100%;max-width:500px;border-radius:15px;">
+                </video>
+
+                <canvas id="phrase-canvas"
+                        class="hidden">
+                </canvas>
+
+            </div>
+
+
+            <div class="practice-result"
+                 style="margin-top:15px;">
+
+                <h3>AI Prediction</h3>
+
+                <div>
+                    Expected:
+                    <b id="expected-phrase">---</b>
+                </div>
+
+                <div style="margin-top:10px;">
+                    Prediction:
+                    <b id="phrase-prediction">Waiting...</b>
+                </div>
+
+                <div style="margin-top:10px;">
+                    Confidence:
+                    <b id="phrase-confidence">---</b>
+                </div>
+
+                <div style="margin-top:10px;">
+                    Result:
+                    <b id="phrase-feedback">Not started</b>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- GENERAL PRACTICE -->
+
+    <section id="practice-section"
+             class="learning-section hidden">
+
+        <h2>🎯 AI Practice Mode</h2>
+
+        <p>
+            Practice performing signs and let the AI recognize them.
+        </p>
+
+
+        <div class="learning-panel">
+
+            <button class="btn btn-primary"
+                    id="start-general-practice">
+                Start Practice
+            </button>
+
+            <button class="btn btn-danger hidden"
+                    id="stop-general-practice">
+                Stop Practice
+            </button>
+
+
+            <div id="general-camera-container"
+                 class="hidden"
+                 style="margin-top:20px;">
+
+                <video id="general-video"
+                       autoplay
+                       playsinline
+                       style="width:100%;max-width:600px;border-radius:15px;">
+                </video>
+
+                <canvas id="general-canvas"
+                        class="hidden">
+                </canvas>
+
+            </div>
+
+
+            <div class="practice-result">
+
+                <h3>AI Prediction</h3>
+
+                <div id="general-prediction"
+                     style="font-size:30px;font-weight:bold;color:#6c63ff;">
+                    Waiting...
+                </div>
+
+                <div id="general-confidence">
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</div>
+
+
+<script>
+
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+let selectedAlphabet = "A";
+
+let letterStream = null;
+let generalStream = null;
+let wordStream = null;
+let phraseStream = null;
+
+let letterInterval = null;
+let generalInterval = null;
+let wordInterval = null;
+let phraseInterval = null;
+
+let letterRequestBusy = false;
+let generalRequestBusy = false;
+let wordRequestBusy = false;
+let phraseRequestBusy = false;
+
+let selectedWord = "";
+let selectedPhrase = "";
+
+
+// ========================================
+// SECTION NAVIGATION
+// ========================================
+
+function showSection(sectionId) {
+
+    const sections = [
+        "alphabet-section",
+        "words-section",
+        "phrases-section",
+        "practice-section"
+    ];
+
+    sections.forEach(function(id) {
+
+        document.getElementById(id)
+            .classList.add("hidden");
+
+    });
+
+    document.getElementById(sectionId)
+        .classList.remove("hidden");
+
+    document.getElementById(sectionId)
+        .scrollIntoView({
+            behavior: "smooth"
+        });
+
+}
+
+
+// ========================================
+// ALPHABET GRID
+// ========================================
+
+function createAlphabetGrid() {
+
+    const grid =
+        document.getElementById("alphabet-grid");
+
+    alphabet.forEach(function(letter) {
+
+        const card =
+            document.createElement("div");
+
+        card.className =
+            "alphabet-card";
+
+        if (letter === "A") {
+
+            card.classList.add("active");
+
+        }
+
+        card.innerHTML = `
+            <h2>${letter}</h2>
+            <small>Learn</small>
+        `;
+
+        card.onclick = function() {
+
+            selectAlphabet(letter);
+
+        };
+
+        grid.appendChild(card);
+
+    });
+
+}
+
+
+// ========================================
+// SELECT ALPHABET
+// ========================================
+
+function selectAlphabet(letter) {
+
+    selectedAlphabet = letter;
+
+    document.getElementById("selected-letter")
+        .textContent = letter;
+
+    document.getElementById("letter-name")
+        .textContent = "Alphabet " + letter;
+
+    document.getElementById("expected-letter")
+        .textContent = letter;
+
+
+    document.getElementById("letter-description")
+        .textContent =
+        "Practice the Indian Sign Language sign for " +
+        letter +
+        " using the camera.";
+
+
+    document.querySelectorAll(".alphabet-card")
+        .forEach(function(card) {
+
+            card.classList.remove("active");
+
+        });
+
+
+    document.querySelectorAll(".alphabet-card")
+        .forEach(function(card) {
+
+            if (card.querySelector("h2").textContent === letter) {
+
+                card.classList.add("active");
+
+            }
+
+        });
+
+
+    document.getElementById("letter-prediction")
+        .textContent = "Waiting...";
+
+    document.getElementById("letter-feedback")
+        .textContent = "Not started";
+
+}
+
+
+// ========================================
+// WORD SELECTION
+// ========================================
+
+function selectWord(word) {
+
+    selectedWord = word;
+
+    document.getElementById("selected-word")
+        .textContent = word;
+
+    document.getElementById("expected-word")
+        .textContent = word;
+
+    document.getElementById("word-description")
+        .textContent =
+        "Practice the ISL sign for " +
+        word +
+        " using the camera. The AI prediction will appear below.";
+
+    document.getElementById("word-prediction")
+        .textContent = "Waiting...";
+
+    document.getElementById("word-confidence")
+        .textContent = "---";
+
+    document.getElementById("word-feedback")
+        .textContent = "Not started";
+
+}
+
+
+// ========================================
+// PHRASE SELECTION
+// ========================================
+
+function selectPhrase(phrase) {
+
+    selectedPhrase = phrase;
+
+    document.getElementById("selected-phrase")
+        .textContent = phrase;
+
+    document.getElementById("expected-phrase")
+        .textContent = phrase;
+
+    document.getElementById("phrase-description")
+        .textContent =
+        "Practice the phrase: " +
+        phrase +
+        " using the camera. The AI prediction will appear below.";
+
+    document.getElementById("phrase-prediction")
+        .textContent = "Waiting...";
+
+    document.getElementById("phrase-confidence")
+        .textContent = "---";
+
+    document.getElementById("phrase-feedback")
+        .textContent = "Not started";
+
+}
+
+
+// ========================================
+// CAMERA FRAME
+// ========================================
+
+function captureVideoFrame(video, canvas) {
+
+    if (!video.videoWidth || !video.videoHeight) {
+
+        return null;
+
+    }
+
+    canvas.width = video.videoWidth;
+
+    canvas.height = video.videoHeight;
+
+    const context =
+        canvas.getContext("2d");
+
+    context.drawImage(
+        video,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    return canvas.toDataURL("image/jpeg", 0.8);
+
+}
+
+
+// ========================================
+// ALPHABET PRACTICE CAMERA
+// ========================================
+
+document.getElementById("start-letter-practice")
+    .addEventListener("click", async function() {
+
+        try {
+
+            letterStream =
+                await navigator.mediaDevices.getUserMedia({
+
+                    video: {
+                        facingMode: "user"
+                    },
+
+                    audio: false
+
+                });
+
+
+            const video =
+                document.getElementById("letter-video");
+
+            video.srcObject = letterStream;
+
+            await video.play();
+
+
+            document.getElementById("letter-camera-container")
+                .classList.remove("hidden");
+
+            document.getElementById("start-letter-practice")
+                .classList.add("hidden");
+
+            document.getElementById("stop-letter-practice")
+                .classList.remove("hidden");
+
+
+            letterInterval =
+                setInterval(
+                    predictAlphabetPractice,
+                    500
+                );
+
+
+        } catch(error) {
+
+            console.error(error);
+
+            alert(
+                "Unable to access camera. " +
+                "Please allow camera permission."
+            );
+
+        }
+
+    });
+
+
+// ========================================
+// ALPHABET AI PREDICTION
+// ========================================
+
+async function predictAlphabetPractice() {
+
+    if (letterRequestBusy) {
+        return;
+    }
+
+    letterRequestBusy = true;
+
+    try {
+
+        const video =
+            document.getElementById("letter-video");
+
+        const canvas =
+            document.getElementById("letter-canvas");
+
+        const image =
+            captureVideoFrame(video, canvas);
+
+
+        if (!image) {
+            return;
+        }
+
+
+        const response =
+            await fetch("/api/predict-alphabet", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    image: image
+
+                })
+
+            });
+
+
+        const data =
+            await response.json();
+
+
+        if (data.prediction) {
+
+            document.getElementById("letter-prediction")
+                .textContent =
+                data.prediction;
+
+
+            if (
+                data.prediction.toUpperCase() ===
+                selectedAlphabet.toUpperCase()
+            ) {
+
+                document.getElementById("letter-feedback")
+                    .textContent =
+                    "✅ Correct!";
+
+                document.getElementById("letter-feedback")
+                    .style.color = "green";
+
+            } else {
+
+                document.getElementById("letter-feedback")
+                    .textContent =
+                    "❌ Try again";
+
+                document.getElementById("letter-feedback")
+                    .style.color = "red";
+
+            }
+
+        }
+
+    } catch(error) {
+
+        console.error(
+            "Alphabet prediction error:",
+            error
+        );
+
+    } finally {
+
+        letterRequestBusy = false;
+
+    }
+
+}
+
+
+// ========================================
+// STOP ALPHABET PRACTICE
+// ========================================
+
+document.getElementById("stop-letter-practice")
+    .addEventListener("click", function() {
+
+        if (letterInterval) {
+
+            clearInterval(letterInterval);
+
+            letterInterval = null;
+
+        }
+
+
+        if (letterStream) {
+
+            letterStream.getTracks()
+                .forEach(track => track.stop());
+
+            letterStream = null;
+
+        }
+
+
+        document.getElementById("letter-video")
+            .srcObject = null;
+
+
+        document.getElementById("letter-camera-container")
+            .classList.add("hidden");
+
+
+        document.getElementById("start-letter-practice")
+            .classList.remove("hidden");
+
+
+        document.getElementById("stop-letter-practice")
+            .classList.add("hidden");
+
+
+        document.getElementById("letter-prediction")
+            .textContent = "Stopped";
+
+
+        document.getElementById("letter-feedback")
+            .textContent = "Practice stopped";
+
+    });
+
+
+// ========================================
+// WORD PRACTICE CAMERA
+// ========================================
+
+document.getElementById("start-word-practice")
+    .addEventListener("click", async function() {
+
+        if (!selectedWord) {
+            alert("Please select a word first.");
+            return;
+        }
+
+        try {
+
+            wordStream =
+                await navigator.mediaDevices.getUserMedia({
+
+                    video: {
+                        facingMode: "user"
+                    },
+
+                    audio: false
+
+                });
+
+
+            const video =
+                document.getElementById("word-video");
+
+            video.srcObject = wordStream;
+
+            await video.play();
+
+
+            document.getElementById("word-camera-container")
+                .classList.remove("hidden");
+
+            document.getElementById("start-word-practice")
+                .classList.add("hidden");
+
+            document.getElementById("stop-word-practice")
+                .classList.remove("hidden");
+
+
+            wordInterval =
+                setInterval(
+                    predictWordPractice,
+                    500
+                );
+
+
+        } catch(error) {
+
+            console.error(error);
+
+            alert(
+                "Unable to access camera. " +
+                "Please allow camera permission."
+            );
+
+        }
+
+    });
+
+
+// ========================================
+// WORD AI PREDICTION
+// ========================================
+
+async function predictWordPractice() {
+
+    if (wordRequestBusy) {
+        return;
+    }
+
+    wordRequestBusy = true;
+
+    try {
+
+        const video =
+            document.getElementById("word-video");
+
+        const canvas =
+            document.getElementById("word-canvas");
+
+        const image =
+            captureVideoFrame(video, canvas);
+
+
+        if (!image) {
+            return;
+        }
+
+
+        const response =
+            await fetch("/api/predict", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    image: image
+
+                })
+
+            });
+
+
+        const data =
+            await response.json();
+
+
+        const result =
+            getBestPrediction(data);
+
+
+        if (result.prediction) {
+
+            document.getElementById("word-prediction")
+                .textContent =
+                result.prediction;
+
+
+            document.getElementById("word-confidence")
+                .textContent =
+                result.confidence !== null
+                    ? Number(result.confidence).toFixed(2) + "%"
+                    : "Unavailable";
+
+
+            const matches =
+                result.prediction
+                    .toString()
+                    .trim()
+                    .toUpperCase() ===
+                selectedWord
+                    .trim()
+                    .toUpperCase();
+
+
+            const feedback =
+                document.getElementById("word-feedback");
+
+
+            if (matches) {
+
+                feedback.textContent = "✅ Match!";
+
+                feedback.style.color = "green";
+
+            } else {
+
+                feedback.textContent =
+                    "Keep practicing — prediction does not match the target.";
+
+                feedback.style.color = "red";
+
+            }
+
+        } else {
+
+            document.getElementById("word-prediction")
+                .textContent = "No sign detected";
+
+            document.getElementById("word-confidence")
+                .textContent = "---";
+
+            document.getElementById("word-feedback")
+                .textContent =
+                "Show your sign clearly to the camera.";
+
+        }
+
+    } catch(error) {
+
+        console.error(
+            "Word practice prediction error:",
+            error
+        );
+
+    } finally {
+
+        wordRequestBusy = false;
+
+    }
+
+}
+
+
+// ========================================
+// STOP WORD PRACTICE
+// ========================================
+
+document.getElementById("stop-word-practice")
+    .addEventListener("click", function() {
+
+        if (wordInterval) {
+
+            clearInterval(wordInterval);
+
+            wordInterval = null;
+
+        }
+
+
+        if (wordStream) {
+
+            wordStream.getTracks()
+                .forEach(track => track.stop());
+
+            wordStream = null;
+
+        }
+
+
+        document.getElementById("word-video")
+            .srcObject = null;
+
+
+        document.getElementById("word-camera-container")
+            .classList.add("hidden");
+
+
+        document.getElementById("start-word-practice")
+            .classList.remove("hidden");
+
+
+        document.getElementById("stop-word-practice")
+            .classList.add("hidden");
+
+
+        document.getElementById("word-prediction")
+            .textContent = "Stopped";
+
+
+        document.getElementById("word-confidence")
+            .textContent = "---";
+
+
+        document.getElementById("word-feedback")
+            .textContent = "Practice stopped";
+
+    });
+
+
+// ========================================
+// PHRASE PRACTICE CAMERA
+// ========================================
+
+document.getElementById("start-phrase-practice")
+    .addEventListener("click", async function() {
+
+        if (!selectedPhrase) {
+
+            alert("Please select a phrase first.");
+
+            return;
+
+        }
+
+
+        try {
+
+            phraseStream =
+                await navigator.mediaDevices.getUserMedia({
+
+                    video: {
+                        facingMode: "user"
+                    },
+
+                    audio: false
+
+                });
+
+
+            const video =
+                document.getElementById("phrase-video");
+
+            video.srcObject = phraseStream;
+
+            await video.play();
+
+
+            document.getElementById("phrase-camera-container")
+                .classList.remove("hidden");
+
+            document.getElementById("start-phrase-practice")
+                .classList.add("hidden");
+
+            document.getElementById("stop-phrase-practice")
+                .classList.remove("hidden");
+
+
+            phraseInterval =
+                setInterval(
+                    predictPhrasePractice,
+                    500
+                );
+
+
+        } catch(error) {
+
+            console.error(error);
+
+            alert(
+                "Unable to access camera. " +
+                "Please allow camera permission."
+            );
+
+        }
+
+    });
+
+
+// ========================================
+// PHRASE AI PREDICTION
+// ========================================
+
+async function predictPhrasePractice() {
+
+    if (phraseRequestBusy) {
+        return;
+    }
+
+    phraseRequestBusy = true;
+
+    try {
+
+        const video =
+            document.getElementById("phrase-video");
+
+        const canvas =
+            document.getElementById("phrase-canvas");
+
+        const image =
+            captureVideoFrame(video, canvas);
+
+
+        if (!image) {
+            return;
+        }
+
+
+        const response =
+            await fetch("/api/predict", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    image: image
+
+                })
+
+            });
+
+
+        const data =
+            await response.json();
+
+
+        const result =
+            getBestPrediction(data);
+
+
+        if (result.prediction) {
+
+            document.getElementById("phrase-prediction")
+                .textContent =
+                result.prediction;
+
+
+            document.getElementById("phrase-confidence")
+                .textContent =
+                result.confidence !== null
+                    ? Number(result.confidence).toFixed(2) + "%"
+                    : "Unavailable";
+
+
+            const matches =
+                result.prediction
+                    .toString()
+                    .trim()
+                    .toUpperCase() ===
+                selectedPhrase
+                    .trim()
+                    .toUpperCase();
+
+
+            const feedback =
+                document.getElementById("phrase-feedback");
+
+
+            if (matches) {
+
+                feedback.textContent = "✅ Match!";
+
+                feedback.style.color = "green";
+
+            } else {
+
+                feedback.textContent =
+                    "Keep practicing — prediction does not match the target.";
+
+                feedback.style.color = "red";
+
+            }
+
+        } else {
+
+            document.getElementById("phrase-prediction")
+                .textContent = "No sign detected";
+
+            document.getElementById("phrase-confidence")
+                .textContent = "---";
+
+            document.getElementById("phrase-feedback")
+                .textContent =
+                "Perform the phrase in front of the camera.";
+
+        }
+
+    } catch(error) {
+
+        console.error(
+            "Phrase practice prediction error:",
+            error
+        );
+
+    } finally {
+
+        phraseRequestBusy = false;
+
+    }
+
+}
+
+
+// ========================================
+// STOP PHRASE PRACTICE
+// ========================================
+
+document.getElementById("stop-phrase-practice")
+    .addEventListener("click", function() {
+
+        if (phraseInterval) {
+
+            clearInterval(phraseInterval);
+
+            phraseInterval = null;
+
+        }
+
+
+        if (phraseStream) {
+
+            phraseStream.getTracks()
+                .forEach(track => track.stop());
+
+            phraseStream = null;
+
+        }
+
+
+        document.getElementById("phrase-video")
+            .srcObject = null;
+
+
+        document.getElementById("phrase-camera-container")
+            .classList.add("hidden");
+
+
+        document.getElementById("start-phrase-practice")
+            .classList.remove("hidden");
+
+
+        document.getElementById("stop-phrase-practice")
+            .classList.add("hidden");
+
+
+        document.getElementById("phrase-prediction")
+            .textContent = "Stopped";
+
+
+        document.getElementById("phrase-confidence")
+            .textContent = "---";
+
+
+        document.getElementById("phrase-feedback")
+            .textContent = "Practice stopped";
+
+    });
+
+
+// ========================================
+// SELECT THE BEST AVAILABLE MODEL PREDICTION
+// ========================================
+
+function getBestPrediction(data) {
+
+    if (data.phrase_prediction) {
+
+        return {
+            prediction: data.phrase_prediction,
+            confidence: data.phrase_confidence ?? null
+        };
+
+    }
+
+
+    if (data.dynamic_prediction) {
+
+        return {
+            prediction: data.dynamic_prediction,
+            confidence: data.dynamic_confidence ?? null
+        };
+
+    }
+
+
+    if (data.static_prediction) {
+
+        return {
+            prediction: data.static_prediction,
+            confidence: data.static_confidence ?? null
+        };
+
+    }
+
+
+    if (data.prediction) {
+
+        return {
+            prediction: data.prediction,
+            confidence: data.confidence ?? null
+        };
+
+    }
+
+
+    return {
+        prediction: null,
+        confidence: null
+    };
+
+}
+
+
+// ========================================
+// GENERAL PRACTICE CAMERA
+// ========================================
+
+document.getElementById("start-general-practice")
+    .addEventListener("click", async function() {
+
+        try {
+
+            generalStream =
+                await navigator.mediaDevices.getUserMedia({
+
+                    video: {
+                        facingMode: "user"
+                    },
+
+                    audio: false
+
+                });
+
+
+            const video =
+                document.getElementById("general-video");
+
+            video.srcObject = generalStream;
+
+            await video.play();
+
+
+            document.getElementById("general-camera-container")
+                .classList.remove("hidden");
+
+
+            document.getElementById("start-general-practice")
+                .classList.add("hidden");
+
+
+            document.getElementById("stop-general-practice")
+                .classList.remove("hidden");
+
+
+            generalInterval =
+                setInterval(
+                    predictGeneralPractice,
+                    500
+                );
+
+
+        } catch(error) {
+
+            console.error(error);
+
+            alert(
+                "Unable to access camera. " +
+                "Please allow camera permission."
+            );
+
+        }
+
+    });
+
+
+// ========================================
+// GENERAL AI PREDICTION
+// ========================================
+
+async function predictGeneralPractice() {
+
+    if (generalRequestBusy) {
+        return;
+    }
+
+    generalRequestBusy = true;
+
+    try {
+
+        const video =
+            document.getElementById("general-video");
+
+        const canvas =
+            document.getElementById("general-canvas");
+
+        const image =
+            captureVideoFrame(video, canvas);
+
+
+        if (!image) {
+            return;
+        }
+
+
+        const response =
+            await fetch("/api/predict", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    image: image
+
+                })
+
+            });
+
+
+        const data =
+            await response.json();
+
+
+        let prediction = "";
+
+        let confidence = 0;
+
+
+        if (
+            data.phrase_prediction &&
+            data.phrase_confidence
+        ) {
+
+            prediction =
+                data.phrase_prediction;
+
+            confidence =
+                data.phrase_confidence;
+
+        }
+
+        else if (
+            data.dynamic_prediction &&
+            data.dynamic_confidence
+        ) {
+
+            prediction =
+                data.dynamic_prediction;
+
+            confidence =
+                data.dynamic_confidence;
+
+        }
+
+        else if (
+            data.static_prediction &&
+            data.static_confidence
+        ) {
+
+            prediction =
+                data.static_prediction;
+
+            confidence =
+                data.static_confidence;
+
+        }
+
+
+        if (prediction) {
+
+            document.getElementById("general-prediction")
+                .textContent =
+                prediction;
+
+
+            document.getElementById("general-confidence")
+                .textContent =
+                "Confidence: " +
+                Number(confidence).toFixed(2) +
+                "%";
+
+        }
+
+    } catch(error) {
+
+        console.error(
+            "General practice error:",
+            error
+        );
+
+    } finally {
+
+        generalRequestBusy = false;
+
+    }
+
+}
+
+
+// ========================================
+// STOP GENERAL PRACTICE
+// ========================================
+
+document.getElementById("stop-general-practice")
+    .addEventListener("click", function() {
+
+        if (generalInterval) {
+
+            clearInterval(generalInterval);
+
+            generalInterval = null;
+
+        }
+
+
+        if (generalStream) {
+
+            generalStream.getTracks()
+                .forEach(track => track.stop());
+
+            generalStream = null;
+
+        }
+
+
+        document.getElementById("general-video")
+            .srcObject = null;
+
+
+        document.getElementById("general-camera-container")
+            .classList.add("hidden");
+
+
+        document.getElementById("start-general-practice")
+            .classList.remove("hidden");
+
+
+        document.getElementById("stop-general-practice")
+            .classList.add("hidden");
+
+
+        document.getElementById("general-prediction")
+            .textContent = "Stopped";
+
+
+        document.getElementById("general-confidence")
+            .textContent = "";
+
+    });
+
+
+// ========================================
+// INITIALIZE
+// ========================================
+
+createAlphabetGrid();
+
+selectAlphabet("A");
+
+</script>
+
+{% endblock %}
